@@ -11,3 +11,6 @@ export 'src/protocol/preflight.dart';
 export 'src/adapters/rmui_adapter.dart';
 export 'src/versioning/diff_engine.dart';
 export 'src/templates/starter_templates.dart';
+export 'src/codegen/codegen_models.dart';
+export 'src/codegen/node_registry.dart';
+export 'src/codegen/profile_serializer.dart';
