@@ -1,0 +1,58 @@
+{
+  "version": 2,
+  "data": {
+    "default": {
+      "4": {
+        "type": "UiNumber",
+        "id": 4,
+        "name": "battery_percent",
+        "layer": 3,
+        "group": "BatteryValue",
+        "fontSize": 15,
+        "x": 1620,
+        "y": 370.00000000000006,
+        "color": "yellow",
+        "number": 100
+      },
+      "5": {
+        "type": "UiText",
+        "id": 5,
+        "name": "battery_label",
+        "layer": 1,
+        "group": "Battery",
+        "fontSize": 15,
+        "x": 1500,
+        "y": 370.00000000000006,
+        "text": "BATTERY     %",
+        "color": "yellow"
+      },
+      "23": {
+        "type": "UiRect",
+        "id": 23,
+        "name": "battery_bar_frame",
+        "layer": 0,
+        "group": "Battery",
+        "width": 310,
+        "height": 20,
+        "x": 1500,
+        "y": 380,
+        "color": "yellow",
+        "lineWidth": 1.9999999999999998
+      },
+      "24": {
+        "type": "UiLine",
+        "id": 24,
+        "name": "battery_bar_fill",
+        "layer": 0,
+        "group": "Battery",
+        "x": 1508,
+        "y": 385.99999999999994,
+        "x2": 1808,
+        "y2": 385.99999999999994,
+        "color": "green",
+        "lineWidth": 10
+      }
+    }
+  },
+  "selected": "default"
+}
