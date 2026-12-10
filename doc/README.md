@@ -7,8 +7,8 @@ MoKairos Studio 是面向 RoboMaster UI 设计者与整车固件维护者的跨�
 | 模块 | 目标里程碑 | 当前状态 | 简要说明 |
 | :--- | :---: | :---: | :--- |
 | **治理基座、Workspace 与库兼容验证** | M0 | ✅ 已完成 | 根规范、多级文档、`.agents/skills/`、Dart Pub Workspace 与全部首选封装库双端实测锁定（`4b31667`、`46c6bbb`） |
-| **Rust 核心与 FRB v2（FFI + WASM）** | M1 | 🚧 进行中 | 复用并扩展 `mokairos-codegen`、`mokairos-core`（含字节流 API）与 `mokairos-frb` |
-| **纯 Dart 2027 协议领域引擎** | M2 | ⏳ 规划中 | 8 类图元、9 色隔离、RM 坐标系、7/5/2/1 分包、CRC8/16、`.rmui` 与版本 Diff |
+| **Rust 核心与 FRB v2（FFI + WASM）** | M1 | ✅ 已完成 | 迁移并扩展 `mokairos-codegen`、`mokairos-core` 与 `mokairos-frb`（29 个 FRB 接口，Windows FFI 与 Chrome 单线程 WASM 实测通过：`877cb01`–`ef4a673`） |
+| **纯 Dart 2027 协议领域引擎** | M2 | 🚧 进行中 | 8 类图元、9 色隔离、RM 坐标系、7/5/2/1 分包、CRC8/16、`.rmui` 与版本 Diff |
 | **视觉设计系统与自研液态玻璃** | M3 | ⏳ 规划中 | FlClash 级 GLSL `liquid_glass.frag`、`SurfaceLevel`、弹簧玻璃菜单与协议控件 |
 | **外壳、状态、工程大厅与版本抽屉** | M4 | ⏳ 规划中 | 44px 融合顶栏、Riverpod 7 切片、Launchpad、未保存守卫与 `.mkui` 快照版本控制 |
 | **1920×1080 协议编辑器与 HUD 模拟器** | M5 | ⏳ 规划中 | `CustomPainter` 协议画布、多选对齐、右键菜单、快捷键与 `0x0301` 遥测模拟 |
@@ -39,4 +39,5 @@ MoKairos Studio 是面向 RoboMaster UI 设计者与整车固件维护者的跨�
 | **视觉设计系统 (`packages/mokairos_ui`)** | [UI 包说明](../packages/mokairos_ui/doc/README.md) | [UI 包导航](../packages/mokairos_ui/AGENTS.md) |
 | **Rust 桥接门面 (`packages/mokairos_bridge`)** | [桥接包说明](../packages/mokairos_bridge/doc/README.md) | [桥接包导航](../packages/mokairos_bridge/AGENTS.md) |
 | **自动化测试 (`test/`)** | — | [测试导航](../test/AGENTS.md) · [共享包总导航](../packages/AGENTS.md) |
-| **Rust 核心与 FRB 桥接 (`rust/`)** | *M1 建立后补齐 `rust/doc/`* | *M1 建立后补齐 `rust/AGENTS.md`* |
+| **Rust 核心与 FRB 桥接 (`rust/`)** | [Rust 引擎说明](../rust/doc/README.md) · [codegen](../rust/crates/mokairos-codegen/doc/README.md) · [core](../rust/crates/mokairos-core/doc/README.md) · [frb](../rust/crates/mokairos-frb/doc/README.md) | [Rust 导航](../rust/AGENTS.md) · [codegen](../rust/crates/mokairos-codegen/AGENTS.md) · [core](../rust/crates/mokairos-core/AGENTS.md) · [frb](../rust/crates/mokairos-frb/AGENTS.md) |
+| **构建脚本 (`tool/`)** | [构建脚本说明](../tool/doc/README.md) | [构建脚本导航](../tool/AGENTS.md) |

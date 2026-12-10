@@ -10,23 +10,25 @@ flutter pub get
 dart format --output=none --set-exit-if-changed lib packages test
 flutter analyze
 
-# 2. 包级与根应用测试（建议进入各子包串行执行，避免根 dart test 触发全工作区 build hooks 与 .dart_tool 锁冲突）
+# 2. Rust & FRB v2（编译、单测、WASM 校验与桥接构建）
+cargo test --workspace
+cargo clippy --workspace --all-targets
+cargo check -p mokairos-codegen --no-default-features --target wasm32-unknown-unknown
+cargo check -p mokairos-frb --target wasm32-unknown-unknown
+pwsh -File tool/build_rust.ps1          # 生成宿主动态库与 web/pkg/ 单线程 WASM（Linux/macOS 用 bash tool/build_rust.sh）
+flutter_rust_bridge_codegen generate    # 仅在修改 rust/crates/mokairos-frb/src/api.rs 接口签名后重新生成绑定
+
+# 3. 包级与根应用测试（进入各子包串行执行；mokairos_bridge 真实 FFI 测试需先构建宿主动态库）
 Push-Location packages/mokairos_protocol; dart test; Pop-Location
 Push-Location packages/mokairos_bridge; dart test; Pop-Location
 Push-Location packages/mokairos_ui; flutter test; Pop-Location
-flutter test --no-pub test
+flutter test --no-pub test              # 首次冷缓存会编译 window_manager 的 cnativeapi 原生资产，后续运行秒级完成
 
-# 3. Rust & FRB v2（M1 起启用）
-cargo test --workspace
-cargo clippy --workspace --all-targets
-flutter_rust_bridge_codegen generate
-flutter_rust_bridge_codegen build-web
-
-# 4. 四端实机构建（Web 采用标准 JS 产物并加载 Rust WASM，不启用 Dart --wasm）
+# 4. 四端实机构建（Web 需先执行 tool/build_rust.* 生成 web/pkg/；采用标准 JS 产物并加载 Rust WASM）
 flutter build windows --debug
 flutter build web
 
-# 5. M0 依赖冒烟页启动开关（按需核验图标、C++ 编辑器与节点图渲染）
+# 5. 依赖与真实 Rust 引擎冒烟页启动开关（核验图标、C++ 编辑器、节点图及 Rust 健康/预设/预检响应）
 flutter run -d windows --dart-define=MOKAIROS_DEPS_SMOKE=true
 flutter run -d chrome --dart-define=MOKAIROS_DEPS_SMOKE=true
 ```

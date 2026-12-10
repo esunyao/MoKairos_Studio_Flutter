@@ -20,10 +20,10 @@
 
 | 平台 | 运行形态 | Rust 引擎接入 | 当前状态 |
 | :--- | :--- | :--- | :--- |
-| **Windows** | 原生桌面应用 | FRB v2 原生 FFI (`.dll`) | ✅ M0 已实机验证 |
-| **Web** | 浏览器工作站（默认 JS 产物） | FRB v2 WebAssembly (`wasm32`) | ✅ M0 已 Chrome 实测（不启用 Dart `--wasm`） |
-| **Linux** | 原生桌面应用 | FRB v2 原生 FFI (`.so`) | ⚙️ 配置就位（待宿主环境验收） |
-| **macOS** | 原生桌面应用 | FRB v2 原生 FFI (`.dylib`) | ⚙️ 配置就位（待宿主环境验收） |
+| **Windows** | 原生桌面应用 | FRB v2 原生 FFI (`mokairos_frb.dll`) | ✅ M1 已实机验证（原生 DLL 真实调用） |
+| **Web** | 浏览器工作站（默认 JS 产物） | FRB v2 单线程 WebAssembly (`web/pkg/`) | ✅ M1 已 Chrome 实测（无需 COOP/COEP；不启用 Dart `--wasm`） |
+| **Linux** | 原生桌面应用 | FRB v2 原生 FFI (`libmokairos_frb.so`) | ⚙️ CMake 打包配置就位（待宿主环境验收） |
+| **macOS** | 原生桌面应用 | FRB v2 原生 FFI (`libmokairos_frb.dylib`) | ⚙️ Xcode 脚本配置就位（待宿主环境验收） |
 
 ---
 
@@ -34,8 +34,8 @@
 | 里程碑 | 阶段范围 | 状态 |
 | :--- | :--- | :---: |
 | **M0** | 治理规范、多级文档、Dart Pub Workspace、工具链与封装库兼容闸门 | ✅ 已完成 |
-| **M1** | Rust 核心引擎迁移（`mokairos-codegen` / `mokairos-core` / `mokairos-frb`）与桌面 FFI / Web WASM 打通 | 🚧 进行中 |
-| **M2** | 纯 Dart 2027 协议领域引擎（`packages/mokairos_protocol`）与单测 | ⏳ 规划中 |
+| **M1** | Rust 核心引擎迁移（`mokairos-codegen` / `mokairos-core` / `mokairos-frb`）与桌面 FFI / Web WASM 打通 | ✅ 已完成 |
+| **M2** | 纯 Dart 2027 协议领域引擎（`packages/mokairos_protocol`）与单测 | 🚧 进行中 |
 | **M3** | 视觉设计系统（`packages/mokairos_ui`：自研 GLSL 液态玻璃、SurfaceLevel 与弹簧菜单） | ⏳ 规划中 |
 | **M4** | 应用外壳、Riverpod 状态管理、工程大厅（Launchpad）与 `.mkui` 版本抽屉 | ⏳ 规划中 |
 | **M5** | 1920×1080 协议画布编辑器与 HUD 本地模拟器 | ⏳ 规划中 |
@@ -52,27 +52,31 @@
 ### 常用命令（当前仓库已可执行）
 
 ```powershell
-# 1. 解析 Dart Pub Workspace 依赖
+# 1. 解析 Dart Pub Workspace 依赖，并编译本机动态库与 Web 单线程 WASM 产物
 flutter pub get
+pwsh -File tool/build_rust.ps1   # Linux/macOS 可运行: bash tool/build_rust.sh
 
-# 2. 格式检查与全仓静态分析
+# 2. Rust 全量测试与 wasm32 编译核验
+cargo test --workspace
+cargo check -p mokairos-codegen --no-default-features --target wasm32-unknown-unknown
+cargo check -p mokairos-frb --target wasm32-unknown-unknown
+
+# 3. 格式检查、静态分析与串行测试（含真实 DLL FFI 集成测试）
 dart format --output=none --set-exit-if-changed lib packages test
 flutter analyze
-
-# 3. 串行运行子包与主应用测试
 Push-Location packages/mokairos_protocol; dart test; Pop-Location
 Push-Location packages/mokairos_bridge; dart test; Pop-Location
 Push-Location packages/mokairos_ui; flutter test; Pop-Location
 flutter test --no-pub test
 
-# 4. 构建与运行（默认占位页 / 附加 MOKAIROS_DEPS_SMOKE=true 启动依赖冒烟页）
+# 4. 构建与运行（附加 MOKAIROS_DEPS_SMOKE=true 启动依赖与真实 Rust 引擎探针）
 flutter build windows --debug
 flutter build web
 flutter run -d windows --dart-define=MOKAIROS_DEPS_SMOKE=true
 flutter run -d chrome --dart-define=MOKAIROS_DEPS_SMOKE=true
 ```
 
-*(Rust Workspace 与 Web WASM 构建命令将在 M1 落盘后启用，完整命令与实测记录见 [doc/development.md](doc/development.md)。)*
+*(完整开发与跨四端构建说明见 [doc/development.md](doc/development.md) 与 [tool/doc/README.md](tool/doc/README.md)。)*
 
 ---
 
@@ -90,6 +94,7 @@ flutter run -d chrome --dart-define=MOKAIROS_DEPS_SMOKE=true
 | [视觉与液态玻璃规格](doc/ui-spec.md) | 双主题 Token、`SurfaceLevel`、自研 GLSL 液态玻璃与弹簧菜单 |
 | [封装库与版本锁定](doc/library.md) | M0 已锁定 pub.dev 版本清单、第三方隔离封装与 Web 构建边界 |
 | [主应用说明](lib/doc/README.md) · [共享包导航](packages/AGENTS.md) | 深入 Dart 主应用与独立共享包源码与测试 |
+| [Rust 引擎](rust/doc/README.md) · [构建脚本](tool/doc/README.md) | 深入 Rust 三 crate 源码、CLI 与四端动态库/WASM 构建流程 |
 | [仓库协作指南](AGENTS.md) | AI 与维护者共同遵循的硬规则、治理约束与审计交接规范 |
 
 ---
