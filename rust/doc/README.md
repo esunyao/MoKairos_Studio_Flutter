@@ -1,0 +1,7 @@
+# Rust 引擎
+
+从仓库根执行 `cargo test --workspace`。宿主编译测试使用 C11/C++20 编译器，CMake 端到端测试使用 CMake 与 Ninja。
+
+| 模块 | 职责 |
+| --- | --- |
+| [mokairos-codegen](../crates/mokairos-codegen/doc/README.md) | 协议预检、归档、源码生成和命令行工具 |
