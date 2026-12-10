@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mokairos/main.dart' show probeDesktopWindow;
+import 'package:mokairos/main.dart' show MyApp, probeDesktopWindow;
 import 'package:mokairos_ui/mokairos_ui.dart';
 
 void main() {
@@ -12,6 +12,13 @@ void main() {
       return 'MoKairos Studio';
     });
     expect(reads, kIsWeb ? 0 : 1);
+  });
+
+  testWidgets('冒烟页显示主程序交付的引擎结果', (tester) async {
+    const report = 'M1 Rust: engineVersion=integration-test';
+    await tester.pumpWidget(const MyApp(engineReport: report));
+    expect(find.text(report), findsOneWidget);
+    expect(find.byType(MkDependencySmokePanel), findsOneWidget);
   });
 
   testWidgets('应用 Scaffold 可挂载并卸载公共依赖探针', (tester) async {

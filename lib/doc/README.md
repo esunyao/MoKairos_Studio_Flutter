@@ -1,12 +1,14 @@
 # Flutter 主应用
 
-M0 通过 `main.dart` 启动桌面与 Web 的占位页。后续应用外壳、业务页面与跨视图状态按项目架构分别归入 `app/`、`features/` 和 `core/`。
+默认启动页显示逻辑画布尺寸并使用 JetBrainsMono。设置 `--dart-define=MOKAIROS_DEPS_SMOKE=true` 会进入冒烟页，展示 Rust 引擎与格式版本、运行平台、内置预设和协议预检结果，随后可检查 C++ 编辑器、图标与节点图。桌面探针还会读取原生窗口标题。
 
-默认启动页显示逻辑画布尺寸并使用 JetBrainsMono。执行 `flutter run -d windows --dart-define=MOKAIROS_DEPS_SMOKE=true` 或 `flutter run -d chrome --dart-define=MOKAIROS_DEPS_SMOKE=true` 可进入依赖验证页，检查 C++ 编辑器、图标与节点图。该开关同样适用于 Windows 和 Web 构建。桌面探针读取当前窗口标题，Web 跳过原生窗口调用。
+## 复现 M1 冒烟
+
+在仓库根执行 `pwsh -File tool/build_rust.ps1`。Windows 使用 `flutter run -d windows --debug --dart-define=MOKAIROS_DEPS_SMOKE=true`。Web 使用 `flutter build web --dart-define=MOKAIROS_DEPS_SMOKE=true`，再以普通 HTTP 服务托管 `build/web/`，在 Chrome 打开。Web 的 `isWasm=true` 表示 Rust 代码在浏览器 WASM 模块中运行。
 
 | 任务 | 入口 |
 | --- | --- |
-| 查看启动代码 | [main.dart](../main.dart) |
-| 定位共享包 | [共享包导航](../../packages/AGENTS.md) |
-| 查找启动与依赖冒烟测试 | [测试导航](../../test/AGENTS.md) |
-| 查看分层设计 | [项目架构](../../doc/architecture.md) |
+| 查看主程序和冒烟调用 | [main.dart](../main.dart) |
+| 构建动态库和 WASM | [构建脚本说明](../../tool/doc/README.md) |
+| 调用工程、版本和预检接口 | [桥接包说明](../../packages/mokairos_bridge/doc/README.md) |
+| 查找启动与组件测试 | [测试导航](../../test/AGENTS.md) |

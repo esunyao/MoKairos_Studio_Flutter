@@ -45,7 +45,13 @@ pub fn bridge_health_check() -> BridgeHealthInfo {
     BridgeHealthInfo {
         engine_version: env!("CARGO_PKG_VERSION").into(),
         schema_version: 1,
-        target_os: std::env::consts::OS.into(),
+        // wasm32-unknown-unknown 的标准库没有宿主 OS 名称。
+        target_os: if cfg!(all(target_arch = "wasm32", target_os = "unknown")) {
+            "web"
+        } else {
+            std::env::consts::OS
+        }
+        .into(),
         is_wasm: cfg!(target_arch = "wasm32"),
     }
 }
