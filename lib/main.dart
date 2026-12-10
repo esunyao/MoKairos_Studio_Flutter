@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mokairos_bridge/mokairos_bridge.dart';
-import 'package:mokairos_protocol/mokairos_protocol.dart';
+
+import 'app/app.dart';
+
 import 'package:mokairos_ui/mokairos_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,7 +19,7 @@ import 'package:window_manager/window_manager.dart';
 const _uiGallery = bool.fromEnvironment('MOKAIROS_UI_GALLERY');
 const _smoke = bool.fromEnvironment('MOKAIROS_DEPS_SMOKE');
 
-/// 探针启动时初始化桌面窗口插件；默认启动页无需访问原生窗口。
+/// 探针优先于设计展示页，常规启动进入工程大厅。
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   String? engineReport;
@@ -98,6 +100,7 @@ class MyApp extends StatelessWidget {
     if (uiGallery && !_smoke && engineReport == null) {
       return const MkDesignSystemGallery();
     }
+    if (engineReport == null) return const MoKairosApp();
     return MaterialApp(
       title: 'MoKairos Studio',
       theme: ThemeData(
@@ -105,20 +108,12 @@ class MyApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF00D4FF),
       ),
       home: Scaffold(
-        body: engineReport != null
-            ? Column(
-                children: [
-                  SelectableText(engineReport!),
-                  const Expanded(child: MkDependencySmokePanel()),
-                ],
-              )
-            : const Center(
-                child: Text(
-                  'MoKairos Studio · M0\n$rmCanvasWidth × $rmCanvasHeight',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: 'JetBrainsMono', fontSize: 24),
-                ),
-              ),
+        body: Column(
+          children: [
+            SelectableText(engineReport!),
+            const Expanded(child: MkDependencySmokePanel()),
+          ],
+        ),
       ),
     );
   }
