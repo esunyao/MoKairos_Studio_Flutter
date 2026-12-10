@@ -1,0 +1,18 @@
+[package]
+name = "mokairos-frb"
+version = "0.1.0"
+edition = "2021"
+description = "MoKairos Studio 桌面 FFI 与 Web WASM 桥接"
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+mokairos-core = { path = "../mokairos-core" }
+mokairos-codegen = { path = "../mokairos-codegen", default-features = false }
+serde = "1"
+serde_json = "1"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

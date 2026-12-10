@@ -1,5 +1,5 @@
 [workspace]
-members = ["rust/crates/mokairos-codegen", "rust/crates/mokairos-core"]
+members = ["rust/crates/mokairos-codegen", "rust/crates/mokairos-core", "rust/crates/mokairos-frb"]
 resolver = "2"
 
 [profile.release]
