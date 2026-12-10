@@ -11,6 +11,7 @@ import 'package:mokairos/core/state/document_provider.dart';
 import 'package:mokairos/core/state/editor_ui_provider.dart';
 import 'package:mokairos/core/state/project_provider.dart';
 import 'package:mokairos/core/state/simulator_provider.dart';
+import 'package:mokairos/core/state/versioning_provider.dart';
 import 'package:mokairos/core/storage/prefs_storage.dart';
 import 'package:mokairos_protocol/mokairos_protocol.dart';
 import 'package:mokairos_ui/mokairos_ui.dart' show MkGlassMode, MkGlassSettings;
@@ -71,9 +72,10 @@ void main() {
   late ProviderContainer c;
   late _MemoryPrefs prefs;
   late _Engine engine;
-  ProviderContainer openContainer() {
+  ProviderContainer openContainer({bool web = false}) {
     final result = ProviderContainer(
       overrides: [
+        versionWebProvider.overrideWithValue(web),
         prefsStorageProvider.overrideWithValue(prefs),
         engineGatewayProvider.overrideWithValue(engine),
       ],
@@ -138,6 +140,33 @@ void main() {
       for (var i = 17; i >= 2; i--)
         if (i != 4) 'p$i',
     ]);
+  });
+  test('Web 同名工程按 ID 添加、恢复和独立移除', () async {
+    final initial = openContainer(web: true).read(projectProvider.notifier);
+    const first = RecentProjectEntry(
+      projectId: 'A',
+      name: '雷达 A',
+      filePath: 'hud.mkui',
+      robotRole: RobotRole2027.custom,
+      frameCount: 1,
+      graphicCount: 0,
+      commitCount: 0,
+      updatedAt: '2026-12-11T00:00:00Z',
+    );
+    final second = first.copyWith(projectId: 'B', name: '雷达 B');
+    await initial.addRecentProject(first);
+    await initial.addRecentProject(second);
+    await initial.addRecentProject(first.copyWith(commitCount: 1));
+    final restored = openContainer(web: true);
+    final recent = restored.read(projectProvider.notifier);
+    await recent.hydrate();
+    final entries = restored.read(projectProvider).recentProjects;
+    expect(entries.map((e) => e.projectId), ['A', 'B']);
+    expect(entries.first.commitCount, 1);
+    await recent.removeRecentProject(second);
+    final last = openContainer(web: true);
+    await last.read(projectProvider.notifier).hydrate();
+    expect(last.read(projectProvider).recentProjects.single.projectId, 'A');
   });
   test('撤销与重做最多 80 步，回滚可撤销，分支编辑清空重做', () {
     final n = c.read(documentProvider.notifier);

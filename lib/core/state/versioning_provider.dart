@@ -18,13 +18,12 @@ import 'codegen_provider.dart';
 import 'document_provider.dart';
 import 'project_provider.dart';
 
+export '../files/file_gateway.dart' show versionWebProvider;
+
 final versioningProvider =
     NotifierProvider<VersioningNotifier, VersioningState>(
       VersioningNotifier.new,
     );
-
-/// 测试可在桌面驱动字节通道，正式环境由编译目标决定。
-final versionWebProvider = Provider<bool>((ref) => kIsWeb);
 
 @immutable
 final class VersioningState {
@@ -157,7 +156,16 @@ final class VersioningNotifier extends Notifier<VersioningState> {
         author: author,
       );
       check();
-      state = state.copyWith(index: _index(result));
+      final index = _index(result);
+      state = state.copyWith(index: index);
+      await ref
+          .read(projectProvider.notifier)
+          .recordPersistedProject(
+            doc,
+            project.filePath!,
+            index.commits.length,
+            index.headCommitId,
+          );
       return;
     }
 

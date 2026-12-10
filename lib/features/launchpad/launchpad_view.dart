@@ -66,13 +66,13 @@ class _LaunchpadViewState extends ConsumerState<LaunchpadView> {
     if (ok && mounted) context.go(route);
   }
 
-  Future<void> _open({String? path, bool import = false}) async {
+  Future<void> _open({RecentProjectEntry? recent, bool import = false}) async {
     final coordinator = ref.read(projectCoordinatorProvider);
     final ok = import
         ? await coordinator.importRmuiProject(context)
-        : path == null
+        : recent == null
         ? await coordinator.openProjectWithDialog(context)
-        : await coordinator.openProjectByPath(context, path);
+        : await coordinator.openRecentProject(context, recent);
     if (ok && mounted) context.go('/editor');
   }
 
@@ -281,12 +281,16 @@ class _LaunchpadViewState extends ConsumerState<LaunchpadView> {
                         children: [
                           for (final p in filtered)
                             RecentProjectCard(
-                              key: ValueKey(p.filePath),
+                              key: ValueKey(
+                                ref
+                                    .read(projectProvider.notifier)
+                                    .recentProjectKey(p),
+                              ),
                               entry: p,
-                              onOpen: () => _open(path: p.filePath),
+                              onOpen: () => _open(recent: p),
                               onRemove: () => ref
                                   .read(projectProvider.notifier)
-                                  .removeRecentProject(p.filePath),
+                                  .removeRecentProject(p),
                             ),
                         ],
                       ),

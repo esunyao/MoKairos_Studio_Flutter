@@ -148,7 +148,13 @@ class ProjectCoordinator {
     BuildContext context,
     String label,
     Future<_IncomingProject?> Function() prepare,
-  ) => _run(context, label, () async {
+  ) => _run(context, label, () => _replaceWhileLocked(context, label, prepare));
+
+  Future<bool> _replaceWhileLocked(
+    BuildContext context,
+    String label,
+    Future<_IncomingProject?> Function() prepare,
+  ) async {
     if ((_dirty && !await _confirm(context, label)) || !context.mounted) {
       return false;
     }
@@ -198,7 +204,7 @@ class ProjectCoordinator {
       }
     }
     return true;
-  });
+  }
 
   Future<bool> createNewProjectFromWizard(
     BuildContext context, {
@@ -218,23 +224,25 @@ class ProjectCoordinator {
   );
 
   Future<bool> openProjectWithDialog(BuildContext context) =>
-      _replace(context, '打开工程', () async {
-        final pick = await _files.pickOpenMkui();
-        if (pick == null) return null;
-        final bytes = pick.bytes;
-        if (bytes == null) return _openPath(pick.filePath!);
-        final json = await _engine.projectOpenMkuiBytes(
-          mkuiBytes: bytes,
-          virtualName: pick.fileName,
-        );
-        final opened = OpenedMkuiProject.fromJson(_object(json));
-        return _IncomingProject(
-          opened.document,
-          archive: opened,
-          bytes: bytes,
-          virtualName: pick.fileName,
-        );
-      });
+      _replace(context, '打开工程', _pickProject);
+
+  Future<_IncomingProject?> _pickProject() async {
+    final pick = await _files.pickOpenMkui();
+    if (pick == null) return null;
+    final bytes = pick.bytes;
+    if (bytes == null) return _openPath(pick.filePath!);
+    final json = await _engine.projectOpenMkuiBytes(
+      mkuiBytes: bytes,
+      virtualName: pick.fileName,
+    );
+    final opened = OpenedMkuiProject.fromJson(_object(json));
+    return _IncomingProject(
+      opened.document,
+      archive: opened,
+      bytes: bytes,
+      virtualName: pick.fileName,
+    );
+  }
 
   Future<_IncomingProject> _openPath(String path) async {
     if (_web) throw UnsupportedError('请通过文件选择器打开浏览器工程');
@@ -247,6 +255,33 @@ class ProjectCoordinator {
   Future<bool> openProjectByPath(BuildContext context, String filePath) => _web
       ? openProjectWithDialog(context)
       : _replace(context, '打开工程', () => _openPath(filePath));
+
+  /// Web 最近项须先核对归档，误选或取消时不触发旧工程的保存对话框。
+  Future<bool> openRecentProject(
+    BuildContext context,
+    RecentProjectEntry entry,
+  ) {
+    if (!_web) return openProjectByPath(context, entry.filePath);
+    return _run(context, '打开工程', () async {
+      final revision = _revision();
+      final next = await _pickProject();
+      if (next == null ||
+          !context.mounted ||
+          !_ref.mounted ||
+          revision != _revision()) {
+        return false;
+      }
+      if (next.document.projectId != entry.projectId) {
+        MkToast.warn(
+          context,
+          title: '所选文件属于其他工程',
+          description: '请重新选择「${entry.name}」的 .mkui 文件。',
+        );
+        return false;
+      }
+      return _replaceWhileLocked(context, '打开工程', () async => next);
+    });
+  }
 
   Future<bool> importRmuiProject(BuildContext context) =>
       _replace(context, '导入工程', () async {

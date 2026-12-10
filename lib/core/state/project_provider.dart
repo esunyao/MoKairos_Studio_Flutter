@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mokairos_protocol/mokairos_protocol.dart';
 import 'package:path/path.dart' as p;
 
+import '../files/file_gateway.dart' show versionWebProvider;
 import '../storage/prefs_storage.dart';
 
 final projectProvider = NotifierProvider<ProjectNotifier, ProjectState>(
@@ -104,6 +105,12 @@ final class ProjectNotifier extends Notifier<ProjectState> {
   @override
   ProjectState build() => ProjectState();
 
+  /// 浏览器只能记住文件名，用归档内的工程 ID 识别最近项。
+  String recentProjectKey(RecentProjectEntry entry) =>
+      ref.read(versionWebProvider)
+      ? entry.projectId
+      : p.canonicalize(entry.filePath);
+
   Future<void> hydrate() => _hydration ??= _loadRecent();
   Future<void> _loadRecent() async {
     final storage = ref.read(prefsStorageProvider);
@@ -116,13 +123,12 @@ final class ProjectNotifier extends Notifier<ProjectState> {
       return;
     }
     if (decoded is! List) return;
-    final paths = <String>{};
+    final keys = <String>{};
     final recent = <RecentProjectEntry>[];
     for (final item in decoded.whereType<Map<String, dynamic>>()) {
       try {
         final entry = RecentProjectEntry.fromJson(item);
-        if (entry.filePath.isNotEmpty &&
-            paths.add(p.canonicalize(entry.filePath))) {
+        if (entry.filePath.isNotEmpty && keys.add(recentProjectKey(entry))) {
           recent.add(entry);
         }
       } catch (_) {
@@ -147,18 +153,18 @@ final class ProjectNotifier extends Notifier<ProjectState> {
       [
         entry,
         ...state.recentProjects.where(
-          (other) => !p.equals(other.filePath, entry.filePath),
+          (other) => recentProjectKey(other) != recentProjectKey(entry),
         ),
       ].take(16).toList(),
     );
   }
 
-  Future<void> removeRecentProject(String filePath) async {
+  Future<void> removeRecentProject(RecentProjectEntry entry) async {
     await hydrate();
     if (!ref.mounted) return;
     await _storeRecent(
       state.recentProjects
-          .where((item) => !p.equals(item.filePath, filePath))
+          .where((item) => recentProjectKey(item) != recentProjectKey(entry))
           .toList(),
     );
   }
@@ -192,24 +198,31 @@ final class ProjectNotifier extends Notifier<ProjectState> {
     // Web 归档只登记虚拟文件名；草稿生成快照只调用 setInMemoryArchiveBytes。
     final recentPath = filePath ?? (persisted ? virtualFileName : null);
     if (recentPath == null || recentPath.isEmpty) return;
-    await addRecentProject(
-      RecentProjectEntry(
-        projectId: doc.projectId,
-        name: doc.name,
-        filePath: recentPath,
-        robotRole: doc.robotRole,
-        frameCount: doc.frames.length,
-        graphicCount: doc.frames.fold(
-          0,
-          (count, frame) => count + frame.graphics.length,
-        ),
-        headCommitId: headCommitId,
-        commitCount: commitCount,
-        updatedAt: now.toIso8601String(),
-      ),
-    );
+    await recordPersistedProject(doc, recentPath, commitCount, headCommitId);
   }
 
+  /// 用实际写入的文档和历史刷新最近项，保留当前工作区的编辑状态。
+  Future<void> recordPersistedProject(
+    MkuiDocument doc,
+    String path,
+    int commitCount,
+    String? headCommitId,
+  ) => addRecentProject(
+    RecentProjectEntry(
+      projectId: doc.projectId,
+      name: doc.name,
+      filePath: path,
+      robotRole: doc.robotRole,
+      frameCount: doc.frames.length,
+      graphicCount: doc.frames.fold(
+        0,
+        (count, frame) => count + frame.graphics.length,
+      ),
+      headCommitId: headCommitId,
+      commitCount: commitCount,
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+    ),
+  );
   Future<void> markSaved({
     required MkuiDocument doc,
     String? filePath,

@@ -11,7 +11,7 @@
 | 模块 | 职责 |
 | --- | --- |
 | [应用外壳](../app/app.dart)与[路由表](../app/router/app_router.dart) | 装配 Riverpod、路由、共享玻璃与通知宿主。外壳协调顶栏、快捷键和版本抽屉。 |
-| [工程大厅](../features/launchpad/launchpad_view.dart) | 提供最近工程、搜索筛选、新建向导与设置。四套起始模板来自协议包的 `starterTemplates`。 |
+| [工程大厅](../features/launchpad/launchpad_view.dart) | 提供最近工程、搜索筛选、新建向导与设置。桌面按路径记录最近工程，快照提交落盘后立即更新卡片。Web 按工程 ID 记录，重新选择文件并核对归档 ID 后才进入未保存守卫。四套起始模板来自协议包的 `starterTemplates`。 |
 | [版本抽屉](../features/version_control/version_drawer.dart) | 提交、对比、回滚与导出历史快照。跨页面操作经核心层协调。 |
 | [核心状态](../core/state/) | 管理偏好、工程、文档与撤销历史、编辑器界面、模拟器、代码生成、版本历史七类业务状态。 |
 | [文件](../core/files/file_gateway.dart)、[偏好](../core/storage/prefs_storage.dart)与[引擎](../core/services/mkui_engine_gateway.dart)门面 | 为业务层封装文件选择、偏好持久化和 Rust 调用。桌面工程使用路径，Web 工程使用归档字节流。 |

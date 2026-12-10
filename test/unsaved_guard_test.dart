@@ -11,7 +11,6 @@ import 'package:mokairos/core/services/project_coordinator.dart';
 import 'package:mokairos/core/state/codegen_provider.dart';
 import 'package:mokairos/core/state/document_provider.dart';
 import 'package:mokairos/core/state/project_provider.dart';
-import 'package:mokairos/core/state/versioning_provider.dart';
 import 'package:mokairos/core/unsaved_guard/unsaved_guard.dart';
 import 'package:mokairos_protocol/mokairos_protocol.dart';
 import 'package:mokairos_ui/mokairos_ui.dart';
@@ -169,31 +168,56 @@ class _Harness {
 }
 
 void main() {
-  testWidgets('Web 最近工程重新授权文件，取消保留会话，成功打开所选字节', (tester) async {
+  testWidgets('Web 最近工程在保存提示前校验 ID，取消和误选保留脏态，匹配才切换', (tester) async {
     final h = _Harness();
     await h.mount(tester, web: true);
     await h.open(bytes: Uint8List.fromList([1]));
-    final old = h.container.read(documentProvider);
-    expect(
-      await h.coordinator.openProjectByPath(h.context, '最近.mkui'),
-      isFalse,
-    );
-    expect(h.files.pickCount, 1);
-    expect(h.container.read(documentProvider), same(old));
     final incoming = createDocumentFromTemplate(
       StarterTemplateId.batteryGauge,
       projectName: '所选文档',
     );
+    final entry = RecentProjectEntry(
+      projectId: incoming.projectId,
+      name: incoming.name,
+      filePath: 'picked.mkui',
+      robotRole: incoming.robotRole,
+      frameCount: 1,
+      graphicCount: 0,
+      commitCount: 0,
+      updatedAt: '2026-12-11T00:00:00Z',
+    );
+    await h.container.read(projectProvider.notifier).addRecentProject(entry);
+    h.container.read(documentProvider.notifier).updateMeta(name: '未保存的工程');
+    final old = h.container.read(documentProvider);
+    final previous = h.container.read(projectProvider);
+    expect(previous.isDirty, isTrue);
+    expect(await h.coordinator.openRecentProject(h.context, entry), isFalse);
+    expect(h.files.pickCount, 1);
     await h.engine.projectSaveMkuiBytes(
       virtualName: 'picked.mkui',
-      documentJson: jsonEncode(incoming),
+      documentJson: jsonEncode(old.doc),
     );
     h.files.openPicker = Completer<PickedMkui?>()
       ..complete(
         PickedMkui(fileName: 'picked.mkui', bytes: Uint8List.fromList([2])),
       );
-    expect(await h.coordinator.openProjectByPath(h.context, '最近.mkui'), isTrue);
-    expect(h.files.pickCount, 2);
+    final wrong = h.coordinator.openRecentProject(h.context, entry);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(MkUnsavedChangesDialog), findsNothing);
+    expect(find.text('所选文件属于其他工程'), findsOneWidget);
+    expect(await wrong, isFalse);
+    expect(h.container.read(documentProvider), same(old));
+    expect(h.container.read(projectProvider), same(previous));
+    expect(h.files.downloadName, isNull);
+    await h.engine.projectSaveMkuiBytes(
+      virtualName: 'picked.mkui',
+      documentJson: jsonEncode(incoming),
+    );
+    final matched = h.coordinator.openRecentProject(h.context, entry);
+    await h.choose(tester, '不保存直接打开工程');
+    expect(await matched, isTrue);
+    expect(h.files.pickCount, 3);
     expect(h.container.read(documentProvider).doc, incoming);
     final project = h.container.read(projectProvider);
     expect(project.virtualFileName, 'picked.mkui');

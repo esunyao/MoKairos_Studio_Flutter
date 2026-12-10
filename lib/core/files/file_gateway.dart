@@ -12,6 +12,9 @@ import 'archive_file_stub.dart'
 
 export 'package:file_selector/file_selector.dart' show XTypeGroup;
 
+/// 测试可在桌面驱动 Web 字节流，正式环境由编译目标决定。
+final versionWebProvider = Provider<bool>((ref) => kIsWeb);
+
 final fileGatewayProvider = Provider<MkFileGateway>(
   (ref) => FileSelectorGateway(ref.watch(engineGatewayProvider)),
 );

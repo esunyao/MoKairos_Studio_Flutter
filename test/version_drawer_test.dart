@@ -211,6 +211,17 @@ void main() {
     final versions = container.read(versioningProvider.notifier);
     await versions.commitSnapshot(message: '已保存基线', versionTag: 'v1');
     final first = container.read(versioningProvider).index.headCommitId!;
+    final onDisk = VersionIndex.fromJson(
+      jsonDecode(await engine.versionList(filePath: source))
+          as Map<String, dynamic>,
+    );
+    final project = container.read(projectProvider);
+    expect(project.isDirty, isFalse);
+    final card = project.recentProjects.single;
+    expect(card.filePath, source);
+    expect(card.commitCount, 1);
+    expect(card.commitCount, onDisk.commits.length);
+    expect(card.headCommitId, onDisk.headCommitId);
     editor.addGraphic(GraphicKind.circle);
     final modified = container.read(documentProvider).doc;
     await versions.selectCompareCommit(first);
