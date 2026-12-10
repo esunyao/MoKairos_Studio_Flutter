@@ -10,6 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.1.0
+  mokairos_protocol: ^0.1.0
   lucide_icons_flutter: ^4.0.0
   re_editor: ^0.10.0
   re_highlight: ^0.0.3

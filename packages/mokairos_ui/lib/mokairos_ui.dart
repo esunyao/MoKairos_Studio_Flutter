@@ -6,6 +6,8 @@ import 'package:re_highlight/styles/atom-one-dark.dart';
 import 'package:re_highlight/styles/atom-one-light.dart';
 import 'package:vyuh_node_flow/vyuh_node_flow.dart';
 
+export 'src/theme/mk_theme.dart';
+
 /// 在宿主的 Scaffold 中挂载 M0 图标、C++ 编辑器和节点图兼容性探针。
 class MkDependencySmokePanel extends StatefulWidget {
   const MkDependencySmokePanel({super.key});

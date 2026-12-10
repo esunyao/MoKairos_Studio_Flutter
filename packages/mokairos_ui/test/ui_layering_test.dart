@@ -2,25 +2,121 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-void main() {
-  test('UI 生产源码禁止导入 Riverpod 或主应用', () {
-    final workspaceLib = Directory('packages/mokairos_ui/lib');
-    final lib = workspaceLib.existsSync() ? workspaceLib : Directory('lib');
-    expect(
-      File.fromUri(lib.uri.resolve('mokairos_ui.dart')).existsSync(),
-      isTrue,
-    );
-    final forbidden = RegExp(
-      r'''\b(?:import|export)\s+[^;]*?['"]package:(?:flutter_riverpod|mokairos)/''',
-    );
-    for (final file in lib.listSync(recursive: true).whereType<File>()) {
-      if (file.path.endsWith('.dart')) {
-        expect(
-          file.readAsStringSync(),
-          isNot(matches(forbidden)),
-          reason: file.path,
-        );
+const _allowed = {
+  'flutter',
+  'material_ui',
+  'mokairos_ui',
+  'mokairos_protocol',
+  'lucide_icons_flutter',
+  're_editor',
+  're_highlight',
+  'vyuh_node_flow',
+};
+const _internal = {
+  'material_ui',
+  'lucide_icons_flutter',
+  're_editor',
+  're_highlight',
+  'vyuh_node_flow',
+};
+
+/// 检查完整指令，包括条件导入的备选 URI。
+Iterable<String> _violations(String path, String source) sync* {
+  final directives = RegExp(
+    r'''^\s*(import|export)\s+([^;]+);''',
+    multiLine: true,
+  );
+  final uris = RegExp(r'''['"]package:([^/'"]+)/[^'"]*['"]''');
+  for (final directive in directives.allMatches(source)) {
+    for (final uri in uris.allMatches(directive[2]!)) {
+      final package = uri[1]!;
+      if (!_allowed.contains(package) ||
+          (directive[1] == 'export' && _internal.contains(package)) ||
+          (package == 'mokairos_protocol' &&
+              !path.startsWith('src/protocol/'))) {
+        yield '$path → ${uri[0]}';
       }
     }
+  }
+}
+
+Set<String> _dependencies(String yaml) {
+  final section = RegExp(
+    r'^dependencies:[ \t]*\r?\n((?:[ \t]+[^\n]*\n|\r?\n)*)',
+    multiLine: true,
+  ).firstMatch(yaml)!;
+  return RegExp(
+    r'^  ([a-zA-Z_0-9]+):',
+    multiLine: true,
+  ).allMatches(section[1]!).map((m) => m[1]!).toSet();
+}
+
+void main() {
+  test('生产源码与清单仅访问获准依赖，协议读取集中于专属控件', () {
+    final workspace = Directory('packages/mokairos_ui');
+    final root = workspace.existsSync() ? workspace : Directory.current;
+    final lib = Directory.fromUri(root.uri.resolve('lib/'));
+    final errors = [
+      for (final file in lib.listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.dart'))
+          ..._violations(
+            file.uri.path.substring(lib.uri.path.length),
+            file.readAsStringSync(),
+          ),
+    ];
+    expect(errors, isEmpty);
+    final dependencies = _dependencies(
+      File.fromUri(root.uri.resolve('pubspec.yaml')).readAsStringSync(),
+    );
+    expect(dependencies, _allowed.difference({'mokairos_ui'}));
+  });
+
+  test('守卫覆盖条件导入、第三方转导出、未批准依赖以及允许的内部引用', () {
+    for (final package in [
+      'riverpod',
+      'flutter_riverpod',
+      'mokairos',
+      'mokairos_bridge',
+      'flutter_rust_bridge',
+      'window_manager',
+      'shared_preferences',
+      'file_selector',
+      'liquid_glass_easy',
+    ]) {
+      expect(
+        _violations(
+          'src/x.dart',
+          "import 'dart:io' if (dart.library.js_interop) 'package:$package/x.dart';",
+        ),
+        isNotEmpty,
+      );
+    }
+    for (final package in _internal) {
+      expect(
+        _violations(
+          'mokairos_ui.dart',
+          "export 'package:$package/x.dart' show SomeType;",
+        ),
+        isNotEmpty,
+      );
+      expect(
+        _violations('src/wrappers/x.dart', "import 'package:$package/x.dart';"),
+        isEmpty,
+      );
+    }
+    const protocol =
+        "import 'package:mokairos_protocol/mokairos_protocol.dart';";
+    expect(_violations('src/protocol/color.dart', protocol), isEmpty);
+    expect(_violations('src/gallery/gallery.dart', protocol), isNotEmpty);
+    expect(
+      _dependencies('''dependencies:
+  flutter:
+    sdk: flutter
+  riverpod: any
+dev_dependencies:
+  test: any
+'''),
+      {'flutter', 'riverpod'},
+    );
   });
 }
