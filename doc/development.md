@@ -2,25 +2,33 @@
 
 ## 1. 常用开发与验证命令
 
-默认在仓库根目录运行（按里程碑阶段逐步启用对应命令）：
+默认在仓库根目录或对应子包目录运行（按里程碑逐步启用对应命令）：
 
 ```powershell
-# Dart / Flutter
+# 1. Dart Pub Workspace 依赖、格式与静态分析（仓库根）
 flutter pub get
 dart format --output=none --set-exit-if-changed lib packages test
 flutter analyze
-dart test packages/mokairos_protocol/test
-flutter test
 
-# Rust & FRB v2（M1 起启用）
+# 2. 包级与根应用测试（建议进入各子包串行执行，避免根 dart test 触发全工作区 build hooks 与 .dart_tool 锁冲突）
+Push-Location packages/mokairos_protocol; dart test; Pop-Location
+Push-Location packages/mokairos_bridge; dart test; Pop-Location
+Push-Location packages/mokairos_ui; flutter test; Pop-Location
+flutter test --no-pub test
+
+# 3. Rust & FRB v2（M1 起启用）
 cargo test --workspace
 cargo clippy --workspace --all-targets
 flutter_rust_bridge_codegen generate
 flutter_rust_bridge_codegen build-web
 
-# 四端实机构建（本机 Windows 可直接验证 Windows 与 Web）
+# 4. 四端实机构建（Web 采用标准 JS 产物并加载 Rust WASM，不启用 Dart --wasm）
 flutter build windows --debug
 flutter build web
+
+# 5. M0 依赖冒烟页启动开关（按需核验图标、C++ 编辑器与节点图渲染）
+flutter run -d windows --dart-define=MOKAIROS_DEPS_SMOKE=true
+flutter run -d chrome --dart-define=MOKAIROS_DEPS_SMOKE=true
 ```
 
 *(Linux 与 macOS 若当前宿主机不可直接编译，须在审计报告「未验证项」中明确标注，不得虚报通过。)*

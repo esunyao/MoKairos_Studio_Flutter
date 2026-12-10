@@ -6,8 +6,8 @@
 
 | 里程碑 | 范围 | 当前状态 |
 | :--- | :--- | :--- |
-| **M0** | 仓库治理、多级文档、Dart Workspace、工具链与封装库兼容验证 | 🚧 进行中 |
-| **M1** | Rust 核心引擎迁移（`mokairos-codegen` / `mokairos-core` / `mokairos-frb`）与桌面 FFI / Web WASM 打通 | ⏳ 规划中 |
+| **M0** | 仓库治理、多级文档、Dart Workspace、工具链与封装库兼容验证 | ✅ 已完成 |
+| **M1** | Rust 核心引擎迁移（`mokairos-codegen` / `mokairos-core` / `mokairos-frb`）与桌面 FFI / Web WASM 打通 | 🚧 进行中 |
 | **M2** | 纯 Dart 2027 协议领域引擎（`packages/mokairos_protocol`）与单测 | ⏳ 规划中 |
 | **M3** | MoKairos 设计系统（`packages/mokairos_ui`：自研 GLSL 液态玻璃、SurfaceLevel 与弹簧菜单） | ⏳ 规划中 |
 | **M4** | 应用外壳、Riverpod 状态管理、工程大厅（Launchpad）与 `.mkui` 版本抽屉 | ⏳ 规划中 |
