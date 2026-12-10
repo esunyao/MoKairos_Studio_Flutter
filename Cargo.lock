@@ -468,6 +468,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "mokairos-core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "hex",
+ "mokairos-codegen",
+ "rmp-serde",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "uuid",
+ "zip",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
