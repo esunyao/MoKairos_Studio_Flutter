@@ -429,23 +429,27 @@ class _MkPopupMenuState extends State<MkPopupMenu> {
       ),
     );
     if (!hasChildren) return row;
+    final submenu = active
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final sub in item.subItems) _row(sub, nested: true),
+            ],
+          )
+        : const SizedBox(width: double.infinity);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         row,
-        AnimatedSize(
-          duration: context.motionDuration(const Duration(milliseconds: 260)),
-          curve: _spring,
-          alignment: Alignment.topCenter,
-          child: active
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final sub in item.subItems) _row(sub, nested: true),
-                  ],
-                )
-              : const SizedBox(width: double.infinity),
-        ),
+        if (context.disableAnimations)
+          submenu
+        else
+          AnimatedSize(
+            duration: const Duration(milliseconds: 260),
+            curve: _spring,
+            alignment: Alignment.topCenter,
+            child: submenu,
+          ),
       ],
     );
   }

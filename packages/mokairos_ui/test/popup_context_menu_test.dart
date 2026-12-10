@@ -30,10 +30,43 @@ Future<void> secondary(WidgetTester tester, Offset global) async {
   await tester.pumpAndSettle();
 }
 
+void setMotion(WidgetTester tester, {required bool reduced}) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      FakeAccessibilityFeatures(disableAnimations: reduced);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
+Future<void> contextKey(WidgetTester tester, LogicalKeyboardKey key) async {
+  if (key == LogicalKeyboardKey.f10) {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  }
+  await tester.sendKeyEvent(key);
+  if (key == LogicalKeyboardKey.f10) {
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  setUp(() {
+    if (kIsWeb) {
+      // Chrome widget tests bypass engine platform messages. Acknowledge only
+      // the two browser-menu methods so the real policy can finish each switch.
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.contextMenu, (call) async {
+            expect(
+              call.method,
+              anyOf('enableContextMenu', 'disableContextMenu'),
+            );
+            return null;
+          });
+    }
+  });
+
   testWidgets(
     'button snapshot morph grows and returns to the original anchor',
     (tester) async {
+      setMotion(tester, reduced: false);
       await tester.pumpWidget(
         app(
           const MkPopupButton(
@@ -120,6 +153,7 @@ void main() {
   testWidgets(
     'submenu toggles in place and enforces disabled and danger actions',
     (tester) async {
+      setMotion(tester, reduced: false);
       var calls = 0;
       await tester.pumpWidget(
         app(
@@ -182,9 +216,45 @@ void main() {
     },
   );
 
+  testWidgets('reduced motion lays out the target submenu on the first frame', (
+    tester,
+  ) async {
+    setMotion(tester, reduced: true);
+    await tester.pumpWidget(
+      app(
+        const MkPopupButton(
+          items: [
+            MkPopupMenuItem(
+              label: 'More',
+              subItems: [MkPopupMenuItem(label: 'Save')],
+            ),
+          ],
+          child: Text('File'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('File'));
+    await tester.pump();
+    final menu = find.byType(MkPopupMenu);
+    final route = ModalRoute.of(tester.element(menu))! as MkPopupRoute;
+    expect(route.transitionDuration, Duration.zero);
+    expect(route.reverseTransitionDuration, Duration.zero);
+    final folded = tester.getSize(menu).height;
+    await tester.tap(find.text('More'));
+    await tester.pump();
+    expect(find.text('Save').hitTestable(), findsOneWidget);
+    expect(tester.getSize(menu).height, greaterThan(folded));
+    await tester.tap(find.text('More'));
+    await tester.pump();
+    expect(find.text('Save'), findsNothing);
+    expect(tester.getSize(menu).height, folded);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'context menu runs selection before building and closes toward the pointer',
     (tester) async {
+      setMotion(tester, reduced: false);
       final calls = <Offset>[];
       await tester.pumpWidget(
         app(
@@ -243,17 +313,11 @@ void main() {
       LogicalKeyboardKey.f10,
       LogicalKeyboardKey.contextMenu,
     ]) {
-      if (key == LogicalKeyboardKey.f10) {
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      }
-      await tester.sendKeyEvent(key);
-      if (key == LogicalKeyboardKey.f10) {
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      }
-      await tester.pumpAndSettle();
+      await contextKey(tester, key);
       expect(find.text('Inspect'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
+      expect(find.text('Inspect'), findsNothing);
     }
   });
 
@@ -272,6 +336,15 @@ void main() {
     await secondary(tester, tester.getCenter(find.byType(EditableText)));
     expect(find.text('Outer action'), findsNothing);
     if (kIsWeb) expect(BrowserContextMenu.enabled, isTrue);
+    await tester.showKeyboard(find.byType(EditableText));
+    for (final key in [
+      LogicalKeyboardKey.contextMenu,
+      LogicalKeyboardKey.f10,
+    ]) {
+      await contextKey(tester, key);
+      expect(find.text('Outer action'), findsNothing);
+      if (kIsWeb) expect(BrowserContextMenu.enabled, isTrue);
+    }
   });
 
   testWidgets('editor restores local pointer and keyboard context menu', (
@@ -294,15 +367,35 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await secondary(tester, tester.getCenter(find.text('Editor')));
-    expect(find.text('Outer action'), findsNothing);
-    if (kIsWeb) expect(BrowserContextMenu.enabled, isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    final editor = tester.getCenter(find.text('Editor'));
+    final shell = tester.getCenter(find.text('Shell'));
+    final mouse = await tester.startGesture(
+      editor,
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await mouse.up();
     await tester.pumpAndSettle();
     expect(find.text('Outer action'), findsNothing);
-    await secondary(tester, tester.getCenter(find.text('Shell')));
+    if (kIsWeb) expect(BrowserContextMenu.enabled, isTrue);
+    for (final key in [
+      LogicalKeyboardKey.contextMenu,
+      LogicalKeyboardKey.f10,
+    ]) {
+      await mouse.moveTo(shell);
+      await tester.pump();
+      if (kIsWeb) expect(BrowserContextMenu.enabled, isFalse);
+      await contextKey(tester, key);
+      expect(find.text('Outer action'), findsNothing);
+      if (kIsWeb) expect(BrowserContextMenu.enabled, isTrue);
+      await mouse.moveTo(editor);
+    }
+    await mouse.down(shell);
+    await mouse.up();
+    await tester.pumpAndSettle();
     expect(find.text('Outer action'), findsOneWidget);
     if (kIsWeb) expect(BrowserContextMenu.enabled, isFalse);
+    await mouse.removePointer();
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     if (kIsWeb) expect(BrowserContextMenu.enabled, isTrue);
