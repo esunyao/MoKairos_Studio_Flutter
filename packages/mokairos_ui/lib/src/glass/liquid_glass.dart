@@ -1351,11 +1351,11 @@ class _LiquidGlassLayer extends Layer {
       final paint = Paint()
         ..shader = shader
         ..blendMode = blendMode;
-      if (outline case final outline?) {
-        canvas.drawPath(outline, paint);
-      } else {
-        canvas.drawRSuperellipse(corners.toRSuperellipse(rect), paint);
-      }
+      // CanvasKit 直接绘制等半径超椭圆时会平移画布到中心。将位置写入路径，
+      // 让 FlutterFragCoord 与 uFrame 使用同一个画布坐标系。
+      final path =
+          outline ?? (Path()..addRSuperellipse(corners.toRSuperellipse(rect)));
+      canvas.drawPath(path, paint);
     }
     _captured?.dispose();
     _captured = recorder.endRecording();

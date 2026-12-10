@@ -295,4 +295,66 @@ void main() {
     }
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('transparent lens preserves a two-dimensional backdrop pattern', (
+    tester,
+  ) async {
+    final program = (await tester.runAsync(
+      () => ui.FragmentProgram.fromAsset('shaders/liquid_glass.frag'),
+    ))!;
+    MkGlassDiagnostics.debugResetShader(loader: (_) async => program);
+    final boundary = GlobalKey();
+    const lens = Rect.fromLTWH(410, 150, 96, 96);
+    const colors = [
+      Color(0xff883030),
+      Color(0xff308830),
+      Color(0xff303088),
+      Color(0xff888830),
+    ];
+    final layers = [
+      _background,
+      for (var i = 0; i < colors.length; i++)
+        Positioned.fromRect(
+          rect: Rect.fromLTWH(
+            lens.left + i % 2 * 48,
+            lens.top + i ~/ 2 * 48,
+            48,
+            48,
+          ),
+          child: ColoredBox(color: colors[i]),
+        ),
+      _pane(_inside),
+      _pane(lens, LiquidGlassStyle.lens(const ColorScheme.dark())),
+    ];
+    for (final mode in [MkGlassMode.standard, MkGlassMode.ultra]) {
+      await tester.pumpWidget(_scene(layers, mode: mode, boundary: boundary));
+      await tester.pump();
+      expect(MkGlassDiagnostics.shaderLoaded, isTrue);
+      final surface =
+          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = (await tester.runAsync(surface.toImage))!;
+      try {
+        // 暗色 lens 会把底色提亮 1.33 倍，同时保留面板内部四个象限的位置。
+        for (var i = 0; i < colors.length; i++) {
+          final point =
+              lens.topLeft + Offset(24.0 + i % 2 * 48, 24.0 + i ~/ 2 * 48);
+          final actual = await _pixel(tester, image, point);
+          final expected = colors[i];
+          for (final (got, source) in [
+            (actual.r, expected.r),
+            (actual.g, expected.g),
+            (actual.b, expected.b),
+          ]) {
+            expect(
+              got,
+              closeTo(source * 1.33, .04),
+              reason: '$mode at $point: $actual',
+            );
+          }
+        }
+      } finally {
+        image.dispose();
+      }
+    }
+  });
 }
