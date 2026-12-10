@@ -16,6 +16,9 @@ export 'src/menu/mk_context_menu.dart';
 export 'src/feedback/mk_toast.dart';
 export 'src/feedback/mk_dialog.dart';
 
+export 'src/controls/mk_controls.dart';
+export 'src/protocol/mk_protocol_controls.dart';
+
 /// 在宿主的 Scaffold 中挂载 M0 图标、C++ 编辑器和节点图兼容性探针。
 class MkDependencySmokePanel extends StatefulWidget {
   const MkDependencySmokePanel({super.key});
