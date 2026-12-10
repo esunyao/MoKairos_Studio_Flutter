@@ -1,6 +1,6 @@
 # Flutter 主应用
 
-默认启动页显示逻辑画布尺寸并使用 JetBrainsMono。设置 `--dart-define=MOKAIROS_DEPS_SMOKE=true` 会进入冒烟页，展示 Rust 引擎与格式版本、运行平台、内置预设和协议预检结果，随后可检查 C++ 编辑器、图标与节点图。桌面探针还会读取原生窗口标题。
+默认启动页显示逻辑画布尺寸并使用 JetBrainsMono。设置 `--dart-define=MOKAIROS_DEPS_SMOKE=true` 会进入 M1 依赖与 Rust 引擎冒烟页；设置 `--dart-define=MOKAIROS_UI_GALLERY=true`（不开启 `MOKAIROS_DEPS_SMOKE` 时）会进入 M3 视觉设计系统展示页，验证双主题、三档 GLSL 液态玻璃、弹簧菜单、Toast/弹窗与协议控件。桌面探针还会读取原生窗口标题。
 
 ## 复现 M1 冒烟
 

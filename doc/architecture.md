@@ -49,10 +49,9 @@ MoKairos_Studio/
 ├── doc/                             # L1 公开总-分专题文档
 ├── doc-project/                     # 本地私有资料（.gitignore 忽略，不提交）
 ├── assets/                          # 官方参考底图与 JetBrainsMono 等宽字体
-├── shaders/                         # 自研物理级 GLSL 液态玻璃着色器（M3 落盘）
 ├── packages/                        # L2 独立共享 Dart/Flutter 包
 │   ├── mokairos_protocol/           # 纯 Dart 协议引擎（零 Flutter/Riverpod）
-│   ├── mokairos_ui/                 # 设计系统、玻璃与菜单（零业务/Riverpod）
+│   ├── mokairos_ui/                 # 设计系统、自研 shaders/liquid_glass.frag、玻璃与菜单（零业务/Riverpod）
 │   └── mokairos_bridge/             # FRB v2 绑定与四端门面
 ├── rust/crates/                     # L2 Rust 核心与桥接
 │   ├── mokairos-codegen/            # 共享代码生成库与 mokairos-ui CLI
@@ -68,7 +67,7 @@ MoKairos_Studio/
 
 1. **严格单向依赖**：`main` → `app` → `features` → `core` → `packages/*`。
 2. **`features/*` 禁止横向导入**：工程大厅、编辑器、版本抽屉、模拟器、代码生成页互不直接引用，统一通过 `lib/core/` 状态与协调服务联动。
-3. **共享包纯净性**：`mokairos_protocol` 零运行时外部依赖、不引入 Flutter / `dart:ui` / Riverpod，由 `protocol_layering_test.dart`（AST + 运行期依赖链递归扫描）自动守卫；`mokairos_ui` 不引入 Riverpod 或任何业务模型，由 `ui_layering_test.dart` 自动守卫。
+3. **共享包纯净性**：`mokairos_protocol` 零运行时外部依赖、不引入 Flutter / `dart:ui` / Riverpod，由 `protocol_layering_test.dart`（AST + 运行期依赖链递归扫描）自动守卫；`mokairos_ui` 不引入 Riverpod、`mokairos` 主应用或 `mokairos_bridge`，禁止转导出原始第三方 UI/图标/编辑器/节点图包，且仅允许在 `lib/src/protocol/` 内读取 `mokairos_protocol` 只读色表与层级常量，由 `ui_layering_test.dart` 自动守卫。
 4. **桌面与 Web 对称隔离**：文件读写、窗口控制与 WASM/FFI 初始化差异全部收口在 `packages/mokairos_bridge` 与 `lib/core/` 的条件导出层（`initialize_io.dart` / `initialize_web.dart`），业务页面不分支判断底层原生句柄。FRB 边界采用混合强类型（`BridgeHealthInfo` / `BridgeBytesAndJson` / `BridgeCmakeText` + `Uint8List` 零额外编码大字节流）与引擎 `serde` JSON 协议共 29 个接口，并通过 `default_dart_async: false` 避免 Web Worker `SharedArrayBuffer` 强依赖。
 
 相关文档：[返回总纲](README.md) · [封装库与版本边界](library.md) · [视觉与玻璃规范](ui-spec.md)

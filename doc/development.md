@@ -28,9 +28,11 @@ flutter test --no-pub test              # 首次冷缓存会编译 window_manage
 flutter build windows --debug
 flutter build web
 
-# 5. 依赖与真实 Rust 引擎冒烟页启动开关（核验图标、C++ 编辑器、节点图及 Rust 健康/预设/预检响应）
+# 5. 探针与展示页启动开关（DEPS_SMOKE 验证 Rust 引擎；UI_GALLERY 验证 M3 设计系统）
 flutter run -d windows --dart-define=MOKAIROS_DEPS_SMOKE=true
 flutter run -d chrome --dart-define=MOKAIROS_DEPS_SMOKE=true
+flutter run -d windows --dart-define=MOKAIROS_UI_GALLERY=true
+flutter run -d chrome --dart-define=MOKAIROS_UI_GALLERY=true
 ```
 
 *(Linux 与 macOS 若当前宿主机不可直接编译，须在审计报告「未验证项」中明确标注，不得虚报通过。)*
@@ -41,12 +43,12 @@ flutter run -d chrome --dart-define=MOKAIROS_DEPS_SMOKE=true
 
 | 能力 | 公共模块路径 | 使用约束 |
 | :--- | :--- | :--- |
-| **液态玻璃引擎** | `packages/mokairos_ui` (`LiquidGlassHost` / `LiquidGlass`) | 全应用单一根 `LiquidGlassHost`；浮层统一经 `LiquidGlass` + `LiquidGlassScope` |
-| **表面层级** | `packages/mokairos_ui` (`SurfaceLevel` / `SurfaceScope`) | 禁止在调用处硬编码背景 HEX；自动读取 `context.raisedSurfaceLevel` |
-| **弹簧玻璃菜单** | `packages/mokairos_ui` (`MkPopupRoute` / `MkContextMenuRegion`) | 替代系统默认弹出与右键菜单，自动防溢出与二级子菜单展开 |
-| **全局 Toast 通知** | `packages/mokairos_ui` (`MkToast`) | 统一成功/信息/警告/错误反馈，带悬停暂停与倒计时条 |
-| **未保存离开守卫** | `lib/core/unsaved_guard/` + `MkUnsavedChangesDialog` | 返回大厅、新建/打开替换工程、桌面关闭窗口与 Web `beforeunload` 统一拦截 |
-| **协议专用控件** | `packages/mokairos_ui` (`ProtocolColorPicker` / `LayerChipBar` / `TeamToggle`) | 严格锁死 9 色常量与 L0–L9 图层过滤 |
+| **液态玻璃引擎** | `packages/mokairos_ui` (`LiquidGlassHost` / `LiquidGlass` / `MkGlassPanel`) | 全应用单一根 `LiquidGlassHost`；浮层统一经 `MkGlassPanel` 或 `LiquidGlass` + `LiquidGlassScope` |
+| **表面层级** | `packages/mokairos_ui` (`SurfaceLevel` / `SurfaceScope` / `MkSurfaceCard`) | 禁止在调用处硬编码背景 HEX；自动读取 `context.raisedSurfaceLevel` |
+| **弹簧玻璃菜单** | `packages/mokairos_ui` (`MkPopupRoute` / `MkPopupButton` / `MkContextMenuRegion` / `MkWebContextMenuGuard`) | 替代系统默认弹出与右键菜单，自动防溢出、二级子菜单展开与 Web 右键边界管理 |
+| **全局 Toast 通知** | `packages/mokairos_ui` (`MkToastHost` / `MkToast`) | 统一成功/信息/警告/错误反馈，带悬停暂停与倒计时条 |
+| **未保存离开守卫** | `lib/core/unsaved_guard/` + `showMkUnsavedChangesDialog` | 返回大厅、新建/打开替换工程、桌面关闭窗口与 Web `beforeunload` 统一拦截 |
+| **协议专用控件** | `packages/mokairos_ui` (`MkProtocolColorPicker` / `MkLayerChipBar` / `MkTeamToggle`) | 严格锁死 9 色常量与 L0–L9 图层过滤 |
 | **跨四端后端门面** | `packages/mokairos_bridge` | 统一屏蔽桌面文件路径与 Web 字节流差异 |
 
 ## 3. 编码与质量红线
