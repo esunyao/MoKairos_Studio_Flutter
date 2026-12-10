@@ -1,6 +1,21 @@
 # Flutter 主应用
 
-默认启动页显示逻辑画布尺寸并使用 JetBrainsMono。设置 `--dart-define=MOKAIROS_DEPS_SMOKE=true` 会进入 M1 依赖与 Rust 引擎冒烟页；设置 `--dart-define=MOKAIROS_UI_GALLERY=true`（不开启 `MOKAIROS_DEPS_SMOKE` 时）会进入 M3 视觉设计系统展示页，验证双主题、三档 GLSL 液态玻璃、弹簧菜单、Toast/弹窗与协议控件。桌面探针还会读取原生窗口标题。
+| 启动方式 | 入口与用途 |
+| --- | --- |
+| 默认 | M4 的 `MoKairosApp` 进入工程大厅（`/`）。工程打开后可进入编辑（`/editor`）、模拟（`/simulator`）与代码生成（`/codegen`）占位视图。 |
+| `--dart-define=MOKAIROS_DEPS_SMOKE=true` | M1 依赖与 Rust 引擎探针，桌面端还读取原生窗口标题。两个开关同时开启时优先进入此页。 |
+| `--dart-define=MOKAIROS_UI_GALLERY=true` | M3 设计系统展示页，可检查双主题、三档液态玻璃、弹簧菜单、通知、弹窗与协议控件。 |
+
+## M4 模块入口
+
+| 模块 | 职责 |
+| --- | --- |
+| [应用外壳](../app/app.dart)与[路由表](../app/router/app_router.dart) | 装配 Riverpod、路由、共享玻璃与通知宿主。外壳协调顶栏、快捷键和版本抽屉。 |
+| [工程大厅](../features/launchpad/launchpad_view.dart) | 提供最近工程、搜索筛选、新建向导与设置。四套起始模板来自协议包的 `starterTemplates`。 |
+| [版本抽屉](../features/version_control/version_drawer.dart) | 提交、对比、回滚与导出历史快照。跨页面操作经核心层协调。 |
+| [核心状态](../core/state/) | 管理偏好、工程、文档与撤销历史、编辑器界面、模拟器、代码生成、版本历史七类业务状态。 |
+| [文件](../core/files/file_gateway.dart)、[偏好](../core/storage/prefs_storage.dart)与[引擎](../core/services/mkui_engine_gateway.dart)门面 | 为业务层封装文件选择、偏好持久化和 Rust 调用。桌面工程使用路径，Web 工程使用归档字节流。 |
+| [未保存守卫](../core/unsaved_guard/unsaved_guard.dart) | 在工程替换、离开工作区或关闭窗口时协调保存、丢弃和取消。 |
 
 ## 复现 M1 冒烟
 
@@ -8,7 +23,7 @@
 
 | 任务 | 入口 |
 | --- | --- |
-| 查看主程序和冒烟调用 | [main.dart](../main.dart) |
+| 查看启动模式分派和冒烟调用 | [main.dart](../main.dart) |
 | 构建动态库和 WASM | [构建脚本说明](../../tool/doc/README.md) |
 | 调用工程、版本和预检接口 | [桥接包说明](../../packages/mokairos_bridge/doc/README.md) |
 | 查找启动与组件测试 | [测试导航](../../test/AGENTS.md) |
