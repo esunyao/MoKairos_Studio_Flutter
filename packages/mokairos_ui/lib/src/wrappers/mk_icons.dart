@@ -67,4 +67,19 @@ abstract final class MkIcons {
   static const IconData chevronDown = LucideIcons.chevronDown;
   static const IconData chevronLeft = LucideIcons.chevronLeft;
   static const IconData chevronRight = LucideIcons.chevronRight;
+
+  // M4 工程大厅、工作区与版本抽屉
+  static const IconData home = LucideIcons.house;
+  static const IconData settings = LucideIcons.settings;
+  static const IconData keyboard = LucideIcons.keyboard;
+  static const IconData search = LucideIcons.search;
+  static const IconData add = LucideIcons.plus;
+  static const IconData importFile = LucideIcons.fileInput;
+  static const IconData templates = LucideIcons.layoutTemplate;
+  static const IconData editor = LucideIcons.pencilRuler;
+  static const IconData rollback = LucideIcons.rotateCcw;
+  static const IconData gitBranch = LucideIcons.gitBranch;
+  static const IconData cmake = LucideIcons.blocks;
+  static const IconData sparkles = LucideIcons.sparkles;
+  static const IconData archive = LucideIcons.archive;
 }
