@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mokairos/app/app.dart';
@@ -53,5 +54,33 @@ void main() {
     expect(find.byType(LaunchpadView), findsOneWidget);
     expect(find.text('回到当前编辑'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('macOS 窗口以 Command 撤销与重做，顶栏图标提供可读名称', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    final create = find.widgetWithText(MkButton, '使用模板').first;
+    await tester.ensureVisible(create);
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('版本历史'), findsOneWidget);
+    await tester.tap(find.text('快速添加示例图元'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 个图元'), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.pumpAndSettle();
+    expect(find.text('0 个图元'), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('1 个图元'), findsOneWidget);
   });
 }
