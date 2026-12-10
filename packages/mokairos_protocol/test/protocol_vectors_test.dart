@@ -1,15 +1,10 @@
-// 按任务分工直接引用实现模块，公共导出由维护者管理。
-// ignore_for_file: avoid_relative_lib_imports
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:mokairos_protocol/mokairos_protocol.dart';
 import 'package:test/test.dart';
-
-import '../lib/src/protocol/crc_and_frame.dart';
-import '../lib/src/protocol/models.dart';
 
 Uint8List _hex(String hex) => Uint8List.fromList([
   for (final byte in hex.split(' ')) int.parse(byte, radix: 16),

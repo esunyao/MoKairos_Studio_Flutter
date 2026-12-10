@@ -1,14 +1,9 @@
-// 测试直接引用分配模块，公共导出由维护者集成。
-// ignore_for_file: avoid_relative_lib_imports
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:mokairos_protocol/mokairos_protocol.dart';
 import 'package:test/test.dart';
-
-import '../lib/src/adapters/rmui_adapter.dart';
-import '../lib/src/protocol/models.dart';
 
 RmuiImportResult _v2(
   Map<String, Object?> data, [

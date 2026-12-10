@@ -1,14 +1,7 @@
-// 分工要求测试直接引用模块文件，公共导出由维护者集成。
-// ignore_for_file: avoid_relative_lib_imports
-
 import 'dart:convert';
 
+import 'package:mokairos_protocol/mokairos_protocol.dart';
 import 'package:test/test.dart';
-
-import '../lib/src/codegen/codegen_models.dart';
-import '../lib/src/codegen/node_registry.dart';
-import '../lib/src/codegen/profile_serializer.dart';
-import '../lib/src/protocol/models.dart';
 
 void main() {
   test('默认配置的完整 TOML 文本与固定期望逐字符一致', () {

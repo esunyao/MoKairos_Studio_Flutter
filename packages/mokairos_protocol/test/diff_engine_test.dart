@@ -1,11 +1,5 @@
-// 测试直接引用分配模块，公共导出由维护者集成。
-// ignore_for_file: avoid_relative_lib_imports
-
+import 'package:mokairos_protocol/mokairos_protocol.dart';
 import 'package:test/test.dart';
-
-import '../lib/src/protocol/constants.dart';
-import '../lib/src/protocol/models.dart';
-import '../lib/src/versioning/diff_engine.dart';
 
 TextGraphic _text(String id) => TextGraphic(
   id: id,

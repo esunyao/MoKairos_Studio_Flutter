@@ -1,13 +1,5 @@
-// 按任务分工直接引用实现模块，公共导出由维护者管理。
-// ignore_for_file: avoid_relative_lib_imports
-
+import 'package:mokairos_protocol/mokairos_protocol.dart';
 import 'package:test/test.dart';
-
-import '../lib/src/protocol/constants.dart';
-import '../lib/src/protocol/models.dart';
-import '../lib/src/protocol/naming.dart';
-import '../lib/src/protocol/packet_budget.dart';
-import '../lib/src/protocol/preflight.dart';
 
 const _role = RobotRole2027.custom;
 const _group = MkuiGroup(id: 'g', name: 'Status');

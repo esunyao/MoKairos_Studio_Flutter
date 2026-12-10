@@ -1,13 +1,7 @@
-// M2 分工要求直接验证本模块，公共导出由维护者集成。
-// ignore_for_file: avoid_relative_lib_imports
-
 import 'dart:math' as math;
 
+import 'package:mokairos_protocol/mokairos_protocol.dart';
 import 'package:test/test.dart';
-
-import '../lib/src/protocol/geometry.dart';
-import '../lib/src/protocol/models.dart';
-import '../lib/src/protocol/naming.dart';
 
 const rect = RectGraphic(
   id: 'r',

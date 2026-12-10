@@ -1,13 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:mokairos_protocol/mokairos_protocol.dart';
 import 'package:test/test.dart';
-
-// 直接核验模块契约，测试入口独立于包的公共导出。
-// ignore: avoid_relative_lib_imports
-import '../lib/src/protocol/constants.dart';
-// ignore: avoid_relative_lib_imports
-import '../lib/src/protocol/models.dart';
 
 Map<String, dynamic> _wire(Map<String, dynamic> value) =>
     jsonDecode(jsonEncode(value)) as Map<String, dynamic>;
