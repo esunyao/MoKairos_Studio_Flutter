@@ -52,6 +52,22 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 
+# Runner 构建时由 Cargo 检查 Rust 增量依赖，安装阶段只复制当前架构与模式的动态库。
+if(CMAKE_VS_PLATFORM_NAME STREQUAL "ARM64" OR FLUTTER_TARGET_PLATFORM STREQUAL "windows-arm64")
+  set(RUST_TARGET aarch64-pc-windows-msvc)
+else()
+  set(RUST_TARGET x86_64-pc-windows-msvc)
+endif()
+set(RUST_PROFILE "$<IF:$<CONFIG:Debug>,dev,release>")
+set(RUST_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargo")
+add_custom_target(mokairos_rust
+  COMMAND cargo build --locked --lib -p mokairos-frb
+    --target "${RUST_TARGET}" --profile "${RUST_PROFILE}" --target-dir "${RUST_OUTPUT_DIR}"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+  VERBATIM)
+add_dependencies(${BINARY_NAME} mokairos_rust)
+set(RUST_LIBRARY "${RUST_OUTPUT_DIR}/${RUST_TARGET}/$<IF:$<CONFIG:Debug>,debug,release>/mokairos_frb.dll")
+
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
@@ -77,6 +93,8 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
+
+install(FILES "${RUST_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
 
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)

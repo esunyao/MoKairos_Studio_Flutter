@@ -57,6 +57,23 @@ pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0)
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 
+# Runner 构建时由 Cargo 检查 Rust 增量依赖，安装阶段只复制当前架构与模式的动态库。
+if(FLUTTER_TARGET_PLATFORM STREQUAL "linux-arm64" OR
+   (NOT FLUTTER_TARGET_PLATFORM AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$"))
+  set(RUST_TARGET aarch64-unknown-linux-gnu)
+else()
+  set(RUST_TARGET x86_64-unknown-linux-gnu)
+endif()
+set(RUST_PROFILE "$<IF:$<CONFIG:Debug>,dev,release>")
+set(RUST_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargo")
+add_custom_target(mokairos_rust
+  COMMAND cargo build --locked --lib -p mokairos-frb
+    --target "${RUST_TARGET}" --profile "${RUST_PROFILE}" --target-dir "${RUST_OUTPUT_DIR}"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/.."
+  VERBATIM)
+add_dependencies(${BINARY_NAME} mokairos_rust)
+set(RUST_LIBRARY "${RUST_OUTPUT_DIR}/${RUST_TARGET}/$<IF:$<CONFIG:Debug>,debug,release>/libmokairos_frb.so")
+
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
 
@@ -96,6 +113,8 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
+
+install(FILES "${RUST_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
 
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
