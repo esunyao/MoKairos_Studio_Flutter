@@ -3,3 +3,5 @@ library;
 
 export 'src/protocol/constants.dart';
 export 'src/protocol/models.dart';
+export 'src/protocol/geometry.dart';
+export 'src/protocol/naming.dart';
