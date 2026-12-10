@@ -8,6 +8,8 @@ import 'package:vyuh_node_flow/vyuh_node_flow.dart';
 
 export 'src/theme/mk_theme.dart';
 
+export 'src/glass/liquid_glass.dart';
+
 /// 在宿主的 Scaffold 中挂载 M0 图标、C++ 编辑器和节点图兼容性探针。
 class MkDependencySmokePanel extends StatefulWidget {
   const MkDependencySmokePanel({super.key});
