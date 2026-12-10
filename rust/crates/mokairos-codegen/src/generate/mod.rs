@@ -3,6 +3,8 @@
 pub mod render;
 pub mod symbols;
 pub mod write;
+mod zip;
 
 pub use render::*;
 pub use write::*;
+pub use zip::pack_generated_sources_zip;

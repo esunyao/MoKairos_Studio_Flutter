@@ -1114,6 +1114,21 @@ pub fn scaffold_custom_dir(
     base_lib_dir: Option<&Path>,
     custom_dir: &Path,
 ) -> AppResult<(PathBuf, bool)> {
+    let (name, rendered) = render_custom_scaffold(bundle, profile_override, base_lib_dir)?;
+    fs::create_dir_all(custom_dir)?;
+    let dest = custom_dir.join(name);
+    if dest.exists() {
+        return Ok((dest, false));
+    }
+    write_if_changed(&dest, &rendered)?;
+    Ok((dest, true))
+}
+
+pub(super) fn render_custom_scaffold(
+    bundle: &CodegenBundle,
+    profile_override: Option<&str>,
+    base_lib_dir: Option<&Path>,
+) -> AppResult<(String, String)> {
     let profile_text = profile_override.unwrap_or(&bundle.profile_toml);
     let effective_profile_str = if profile_text.trim().is_empty() {
         crate::profile::default_profile_toml()
@@ -1133,13 +1148,9 @@ pub fn scaffold_custom_dir(
         .get_template("custom_scaffold.c.j2")?
         .render(context! { prefix => prefix })?;
 
-    fs::create_dir_all(custom_dir)?;
-    let dest = custom_dir.join(format!("{prefix}_custom.c"));
-    if dest.exists() {
-        return Ok((dest, false));
-    }
-    write_if_changed(&dest, &rendered)?;
-    Ok((dest, true))
+    let name = format!("{prefix}_custom.c");
+    crate::archive::unpack::validate_archive_entry_name(&name)?;
+    Ok((name, rendered))
 }
 
 /// 将渲染好的生成项目落盘（可指定 stamp 文件）

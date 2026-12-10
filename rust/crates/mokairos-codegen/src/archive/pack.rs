@@ -3,19 +3,21 @@
 
 use std::collections::BTreeMap;
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::{Cursor, ErrorKind, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 
 use chrono::Utc;
 use zip::write::SimpleFileOptions;
-use zip::{CompressionMethod, ZipArchive, ZipWriter};
+use zip::{CompressionMethod, ZipWriter};
 
-use crate::archive::unpack::validate_archive_entry_name;
-use crate::archive::{
-    CODEGEN_CODE_PREFIX, CODEGEN_LIB_PREFIX, CODEGEN_PREFIX, CODEGEN_PROFILE_ENTRY,
-    DESIGN_ENTRY, HISTORY_INDEX_ENTRY, MANIFEST_ENTRY, MAX_CODEGEN_ENTRY_BYTES,
+use crate::archive::unpack::{
+    check_entry_size, checked_archive, read_entry_bytes, validate_archive_entry_name,
 };
-use crate::error::{AppError, AppResult};
+use crate::archive::{
+    CODEGEN_CODE_PREFIX, CODEGEN_LIB_PREFIX, CODEGEN_PREFIX, CODEGEN_PROFILE_ENTRY, DESIGN_ENTRY,
+    HISTORY_INDEX_ENTRY, MANIFEST_ENTRY,
+};
+use crate::error::AppResult;
 use crate::model::{
     CanvasSpec, CodegenBundle, ManifestStats, MkuiDocument, MkuiManifest, SavedMkuiReceipt,
     VersionIndex,
@@ -23,7 +25,7 @@ use crate::model::{
 
 /// 统一规范化为 LF 换行
 pub fn normalize_lf(input: &str) -> String {
-    input.replace("\r\n", "\n")
+    input.replace("\r\n", "\n").replace('\r', "\n")
 }
 
 /// 统计文档中的帧、图元与字符数量
@@ -76,26 +78,35 @@ pub fn build_manifest(
 
 /// 读取已有 .mkui 包中除核心主文件外的附属条目（如 history/、assets/ 与 codegen/）
 pub fn read_preserved_entries(path: &Path) -> AppResult<BTreeMap<String, Vec<u8>>> {
-    let mut preserved = BTreeMap::new();
-    if !path.exists() {
-        return Ok(preserved);
+    match File::open(path) {
+        Ok(file) => preserved_entries(file),
+        Err(err) if err.kind() == ErrorKind::NotFound => Ok(BTreeMap::new()),
+        Err(err) => Err(err.into()),
     }
+}
 
-    let file = File::open(path)?;
-    let mut archive = ZipArchive::new(file)?;
+/// 从旧工程字节流保留附属条目；首次保存时传 None。
+pub fn read_preserved_entries_from_bytes(
+    existing_mkui_bytes: Option<&[u8]>,
+) -> AppResult<BTreeMap<String, Vec<u8>>> {
+    match existing_mkui_bytes {
+        Some(bytes) => preserved_entries(Cursor::new(bytes)),
+        None => Ok(BTreeMap::new()),
+    }
+}
+
+fn preserved_entries<R: Read + Seek>(reader: R) -> AppResult<BTreeMap<String, Vec<u8>>> {
+    let mut archive = checked_archive(reader)?;
+    let mut preserved = BTreeMap::new();
     for i in 0..archive.len() {
-        let mut entry = archive.by_index(i)?;
-        if entry.is_dir() {
+        let entry = archive.by_index_raw(i)?;
+        if entry.is_dir() || matches!(entry.name(), MANIFEST_ENTRY | DESIGN_ENTRY) {
             continue;
         }
-        let name = entry.name().to_string();
-        validate_archive_entry_name(&name)?;
-        if name == MANIFEST_ENTRY || name == DESIGN_ENTRY {
-            continue;
-        }
-        let mut buf = Vec::with_capacity(entry.size() as usize);
-        entry.read_to_end(&mut buf)?;
-        preserved.insert(name, buf);
+        let name = entry.name().to_owned();
+        drop(entry);
+        let data = read_entry_bytes(&mut archive, &name)?;
+        preserved.insert(name, data);
     }
     Ok(preserved)
 }
@@ -117,34 +128,17 @@ pub fn atomic_write_bytes(target_path: &Path, bytes: &[u8]) -> AppResult<()> {
         uuid::Uuid::new_v4().simple()
     ));
 
-    {
-        let mut tmp_file = File::create(&tmp_path)?;
-        tmp_file.write_all(bytes)?;
-        tmp_file.sync_all()?;
-    }
-
-    if target_path.exists() {
-        let backup_path = target_path.with_file_name(format!(
-            ".{file_name}.{}.bak",
-            uuid::Uuid::new_v4().simple()
-        ));
-        fs::rename(target_path, &backup_path)?;
-        match fs::rename(&tmp_path, target_path) {
-            Ok(()) => {
-                let _ = fs::remove_file(&backup_path);
-            }
-            Err(err) => {
-                let _ = fs::rename(&backup_path, target_path);
-                let _ = fs::remove_file(&tmp_path);
-                return Err(err.into());
-            }
-        }
-    } else if let Err(err) = fs::rename(&tmp_path, target_path) {
+    let mut file = File::create_new(&tmp_path)?;
+    let result = (|| -> std::io::Result<()> {
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        drop(file);
+        fs::rename(&tmp_path, target_path)
+    })();
+    if result.is_err() {
         let _ = fs::remove_file(&tmp_path);
-        return Err(err.into());
     }
-
-    Ok(())
+    Ok(result?)
 }
 
 /// 将条目表打包为 Deflate ZIP 字节流
@@ -155,6 +149,7 @@ pub fn write_zip_entries_to_vec(entries: &BTreeMap<String, Vec<u8>>) -> AppResul
 
     for (name, content) in entries {
         validate_archive_entry_name(name)?;
+        check_entry_size(name, content.len() as u64)?;
         writer.start_file(name, options)?;
         writer.write_all(content)?;
     }
@@ -163,21 +158,23 @@ pub fn write_zip_entries_to_vec(entries: &BTreeMap<String, Vec<u8>>) -> AppResul
     Ok(cursor.into_inner())
 }
 
-fn write_codegen_entry(
-    entries: &mut BTreeMap<String, Vec<u8>>,
-    entry_name: String,
-    content: &str,
-) -> AppResult<()> {
-    validate_archive_entry_name(&entry_name)?;
-    let normalized = normalize_lf(content);
-    let bytes = normalized.into_bytes();
-    if bytes.len() > MAX_CODEGEN_ENTRY_BYTES {
-        return Err(AppError::SecurityViolation(format!(
-            "codegen 条目 {entry_name} 超过单文件 1 MB 上限 ({} B)",
-            bytes.len()
-        )));
+/// 保存和直接导出共用的 codegen 输入约束，长度按 LF 规范化后的 UTF-8 字节计算。
+pub(crate) fn validate_codegen_bundle(bundle: &CodegenBundle) -> AppResult<()> {
+    fn check_text(name: &str, text: &str) -> AppResult<()> {
+        let crlf = text.matches("\r\n").count();
+        check_entry_size(name, (text.len() - crlf) as u64)?;
+        Ok(())
     }
-    entries.insert(entry_name, bytes);
+    check_text(CODEGEN_PROFILE_ENTRY, &bundle.profile_toml)?;
+    for (prefix, files) in [
+        (CODEGEN_CODE_PREFIX, &bundle.code_files),
+        (CODEGEN_LIB_PREFIX, &bundle.lib_overrides),
+    ] {
+        for (name, text) in files {
+            validate_archive_entry_name(name)?;
+            check_text(&format!("{prefix}{name}"), text)?;
+        }
+    }
     Ok(())
 }
 
@@ -197,8 +194,41 @@ pub fn save_mkui_archive_with_codegen(
     pending_commits: Option<(VersionIndex, BTreeMap<String, MkuiDocument>)>,
     codegen: Option<&CodegenBundle>,
 ) -> AppResult<SavedMkuiReceipt> {
-    let mut entries = read_preserved_entries(path)?;
+    let (bytes, receipt) = build_archive(
+        read_preserved_entries(path)?,
+        &path.to_string_lossy(),
+        doc,
+        pending_commits,
+        codegen,
+    )?;
+    atomic_write_bytes(path, &bytes)?;
+    Ok(receipt)
+}
 
+/// 在内存构建完整 .mkui，返回 Deflate ZIP 与对应的保存回执。
+pub fn save_mkui_bytes(
+    existing_mkui_bytes: Option<&[u8]>,
+    virtual_name: &str,
+    doc: &MkuiDocument,
+    pending_commits: Option<(VersionIndex, BTreeMap<String, MkuiDocument>)>,
+    codegen: Option<&CodegenBundle>,
+) -> AppResult<(Vec<u8>, SavedMkuiReceipt)> {
+    build_archive(
+        read_preserved_entries_from_bytes(existing_mkui_bytes)?,
+        virtual_name,
+        doc,
+        pending_commits,
+        codegen,
+    )
+}
+
+fn build_archive(
+    mut entries: BTreeMap<String, Vec<u8>>,
+    name: &str,
+    doc: &MkuiDocument,
+    pending_commits: Option<(VersionIndex, BTreeMap<String, MkuiDocument>)>,
+    codegen: Option<&CodegenBundle>,
+) -> AppResult<(Vec<u8>, SavedMkuiReceipt)> {
     // 解析现有版本索引或使用传入的待落盘历史（用于新建草稿首次保存）
     let existing_index: VersionIndex = if let Some(raw_index) = entries.get(HISTORY_INDEX_ENTRY) {
         rmp_serde::from_slice(raw_index)?
@@ -206,50 +236,47 @@ pub fn save_mkui_archive_with_codegen(
         VersionIndex::default()
     };
 
-    let active_index = if let Some((pending_index, pending_docs)) = pending_commits {
-        if existing_index.commits.is_empty() && !pending_index.commits.is_empty() {
-            for (commit_id, snap_doc) in pending_docs {
-                let snap_bytes = rmp_serde::to_vec_named(&snap_doc)?;
-                entries.insert(format!("history/commits/{commit_id}.msgpack"), snap_bytes);
-            }
-            let idx_bytes = rmp_serde::to_vec_named(&pending_index)?;
-            entries.insert(HISTORY_INDEX_ENTRY.to_string(), idx_bytes);
-            pending_index
-        } else {
-            existing_index
+    let mut active_index = existing_index;
+    if active_index.commits.is_empty()
+        && let Some((index, snapshots)) = pending_commits
+        && !index.commits.is_empty()
+    {
+        for (commit_id, snapshot) in snapshots {
+            let entry = format!("history/commits/{commit_id}.msgpack");
+            validate_archive_entry_name(&entry)?;
+            entries.insert(entry, rmp_serde::to_vec_named(&snapshot)?);
         }
-    } else {
-        if !entries.contains_key(HISTORY_INDEX_ENTRY) {
-            let empty_bytes = rmp_serde::to_vec_named(&existing_index)?;
-            entries.insert(HISTORY_INDEX_ENTRY.to_string(), empty_bytes);
-        }
-        existing_index
-    };
+        active_index = index;
+        entries.insert(
+            HISTORY_INDEX_ENTRY.to_string(),
+            rmp_serde::to_vec_named(&active_index)?,
+        );
+    } else if !entries.contains_key(HISTORY_INDEX_ENTRY) {
+        entries.insert(
+            HISTORY_INDEX_ENTRY.to_string(),
+            rmp_serde::to_vec_named(&active_index)?,
+        );
+    }
 
     if let Some(bundle) = codegen {
+        validate_codegen_bundle(bundle)?;
         entries.retain(|k, _| !k.starts_with(CODEGEN_PREFIX));
         if !bundle.profile_toml.trim().is_empty() {
-            write_codegen_entry(
-                &mut entries,
+            entries.insert(
                 CODEGEN_PROFILE_ENTRY.to_string(),
-                &bundle.profile_toml,
-            )?;
+                normalize_lf(&bundle.profile_toml).into_bytes(),
+            );
         }
-        for (rel_path, content) in &bundle.code_files {
-            let trimmed = rel_path.trim_start_matches('/');
-            write_codegen_entry(
-                &mut entries,
-                format!("{CODEGEN_CODE_PREFIX}{trimmed}"),
-                content,
-            )?;
-        }
-        for (rel_path, content) in &bundle.lib_overrides {
-            let trimmed = rel_path.trim_start_matches('/');
-            write_codegen_entry(
-                &mut entries,
-                format!("{CODEGEN_LIB_PREFIX}{trimmed}"),
-                content,
-            )?;
+        for (prefix, files) in [
+            (CODEGEN_CODE_PREFIX, &bundle.code_files),
+            (CODEGEN_LIB_PREFIX, &bundle.lib_overrides),
+        ] {
+            for (path, content) in files {
+                entries.insert(
+                    format!("{prefix}{path}"),
+                    normalize_lf(content).into_bytes(),
+                );
+            }
         }
     }
 
@@ -267,12 +294,14 @@ pub fn save_mkui_archive_with_codegen(
 
     let zip_bytes = write_zip_entries_to_vec(&entries)?;
     let archive_size_bytes = zip_bytes.len() as u64;
-    atomic_write_bytes(path, &zip_bytes)?;
 
-    Ok(SavedMkuiReceipt {
-        file_path: path.to_string_lossy().replace('\\', "/"),
-        manifest,
-        archive_size_bytes,
-        msgpack_bytes: msgpack_len,
-    })
+    Ok((
+        zip_bytes,
+        SavedMkuiReceipt {
+            file_path: name.replace('\\', "/"),
+            manifest,
+            archive_size_bytes,
+            msgpack_bytes: msgpack_len,
+        },
+    ))
 }

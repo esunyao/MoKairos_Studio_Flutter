@@ -1,13 +1,13 @@
 //! 确定性写盘器（UTF-8 无 BOM + LF 换行、内容相同保留 mtime、原子替换、孤儿清理与自定义目录保护）
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::{self, File};
-use std::io::Write;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
-use crate::archive::pack::normalize_lf;
+use crate::archive::pack::{atomic_write_bytes, normalize_lf};
+use crate::archive::unpack::validate_archive_entry_name;
 use crate::error::AppResult;
 
 /// 对单个文件内容计算确定性 SHA256
@@ -45,66 +45,29 @@ pub fn compute_bundle_hash(
 
 /// 原子写入文本（仅当内容变化时写盘，否则保留原 mtime 以避免下游重编译）
 pub fn write_if_changed(target: &Path, content: &str) -> AppResult<bool> {
-    let normalized = ensure_trailing_lf(&normalize_lf(content));
+    let normalized = normalized_source(content);
     let bytes = normalized.as_bytes();
     if let Ok(existing) = fs::read(target)
         && existing == bytes
     {
         return Ok(false);
     }
-    atomic_write_file(target, bytes)?;
+    atomic_write_bytes(target, bytes)?;
     Ok(true)
 }
 
 /// 始终更新 stamp 文件（写入输入哈希并刷新 mtime，使 Ninja/Make 二次构建保持 no-op）
 pub fn write_stamp_file(target: &Path, stamp_content: &str) -> AppResult<()> {
-    let normalized = ensure_trailing_lf(&normalize_lf(stamp_content));
-    atomic_write_file(target, normalized.as_bytes())
+    let normalized = normalized_source(stamp_content);
+    atomic_write_bytes(target, normalized.as_bytes())
 }
 
-fn ensure_trailing_lf(s: &str) -> String {
-    if s.ends_with('\n') {
-        s.to_string()
-    } else {
-        format!("{s}\n")
+pub(super) fn normalized_source(content: &str) -> String {
+    let mut normalized = normalize_lf(content);
+    if !normalized.ends_with('\n') {
+        normalized.push('\n');
     }
-}
-
-fn atomic_write_file(target: &Path, bytes: &[u8]) -> AppResult<()> {
-    if let Some(parent) = target.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        fs::create_dir_all(parent)?;
-    }
-    let file_name = target
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("generated.txt");
-    let tmp = target.with_file_name(format!(".{file_name}.{}.tmp", uuid::Uuid::new_v4().simple()));
-    {
-        let mut f = File::create(&tmp)?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
-    }
-    if target.exists() {
-        let bak =
-            target.with_file_name(format!(".{file_name}.{}.bak", uuid::Uuid::new_v4().simple()));
-        fs::rename(target, &bak)?;
-        match fs::rename(&tmp, target) {
-            Ok(()) => {
-                let _ = fs::remove_file(&bak);
-            }
-            Err(err) => {
-                let _ = fs::rename(&bak, target);
-                let _ = fs::remove_file(&tmp);
-                return Err(err.into());
-            }
-        }
-    } else if let Err(err) = fs::rename(&tmp, target) {
-        let _ = fs::remove_file(&tmp);
-        return Err(err.into());
-    }
-    Ok(())
+    normalized
 }
 
 /// 将生成文件集合写入目标目录，并清理清单外孤儿文件（保留可选 stamp）
@@ -113,6 +76,9 @@ pub fn sync_output_dir(
     files: &BTreeMap<String, String>,
     stamp_file: Option<(&Path, &str)>,
 ) -> AppResult<Vec<PathBuf>> {
+    for name in files.keys() {
+        validate_archive_entry_name(name)?;
+    }
     fs::create_dir_all(out_dir)?;
     let mut written = Vec::new();
     let mut keep_rel: BTreeSet<String> = files.keys().cloned().collect();
