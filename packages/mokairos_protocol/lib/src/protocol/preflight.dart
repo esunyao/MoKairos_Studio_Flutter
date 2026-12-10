@@ -121,7 +121,7 @@ List<PreflightIssue> _checkFrame(
         add(
           error,
           'TEXT_UTF8_OVERFLOW',
-          '文本$label UTF-8 字节数超限 ($bytes / 30 B)',
+          '文本${label}UTF-8 字节数超限 ($bytes / 30 B)',
           detail: '裁判系统字符帧 data[30] 上限为 30 字节',
           graphic: g,
         );
