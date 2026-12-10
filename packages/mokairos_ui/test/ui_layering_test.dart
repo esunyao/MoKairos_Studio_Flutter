@@ -26,15 +26,25 @@ Iterable<String> _violations(String path, String source) sync* {
     r'''^\s*(import|export)\s+([^;]+);''',
     multiLine: true,
   );
-  final uris = RegExp(r'''['"]package:([^/'"]+)/[^'"]*['"]''');
+  final uris = RegExp(r'''['"]([^'"]+)['"]''');
+  final base = Uri.parse('file:///ui/lib/').resolve(path);
   for (final directive in directives.allMatches(source)) {
-    for (final uri in uris.allMatches(directive[2]!)) {
-      final package = uri[1]!;
+    for (final match in uris.allMatches(directive[2]!)) {
+      final target = Uri.parse(match[1]!);
+      if (target.scheme == 'dart') continue;
+      if (target.scheme != 'package') {
+        if (target.hasScheme ||
+            !base.resolveUri(target).path.startsWith('/ui/lib/')) {
+          yield '$path → $target';
+        }
+        continue;
+      }
+      final package = target.pathSegments.first;
       if (!_allowed.contains(package) ||
           (directive[1] == 'export' && _internal.contains(package)) ||
           (package == 'mokairos_protocol' &&
               !path.startsWith('src/protocol/'))) {
-        yield '$path → ${uri[0]}';
+        yield '$path → $target';
       }
     }
   }
@@ -104,6 +114,14 @@ void main() {
         isEmpty,
       );
     }
+    expect(
+      _violations('src/wrappers/a.dart', "import '../../../../lib/main.dart';"),
+      isNotEmpty,
+    );
+    expect(
+      _violations('src/controls/a.dart', "import '../theme/mk_theme.dart';"),
+      isEmpty,
+    );
     const protocol =
         "import 'package:mokairos_protocol/mokairos_protocol.dart';";
     expect(_violations('src/protocol/color.dart', protocol), isEmpty);
