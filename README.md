@@ -35,8 +35,8 @@
 | :--- | :--- | :---: |
 | **M0** | 治理规范、多级文档、Dart Pub Workspace、工具链与封装库兼容闸门 | ✅ 已完成 |
 | **M1** | Rust 核心引擎迁移（`mokairos-codegen` / `mokairos-core` / `mokairos-frb`）与桌面 FFI / Web WASM 打通 | ✅ 已完成 |
-| **M2** | 纯 Dart 2027 协议领域引擎（`packages/mokairos_protocol`）与单测 | 🚧 进行中 |
-| **M3** | 视觉设计系统（`packages/mokairos_ui`：自研 GLSL 液态玻璃、SurfaceLevel 与弹簧菜单） | ⏳ 规划中 |
+| **M2** | 纯 Dart 2027 协议与代码生成领域引擎（`packages/mokairos_protocol`）及双端对齐 | ✅ 已完成 |
+| **M3** | 视觉设计系统（`packages/mokairos_ui`：自研 GLSL 液态玻璃、SurfaceLevel 与弹簧菜单） | 🚧 进行中 |
 | **M4** | 应用外壳、Riverpod 状态管理、工程大厅（Launchpad）与 `.mkui` 版本抽屉 | ⏳ 规划中 |
 | **M5** | 1920×1080 协议画布编辑器与 HUD 本地模拟器 | ⏳ 规划中 |
 | **M6** | 代码生成与 CMake 工作台（Wizard / Flow / Code / Export）与终审发布 | ⏳ 规划中 |

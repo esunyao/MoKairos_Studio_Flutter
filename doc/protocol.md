@@ -12,16 +12,21 @@
 ## 2. 支持的 8 类基本图元与 9 种协议色
 
 - **8 类图元（`figure_type 0..7`）**：
-  - 图形类：直线 (`line`)、矩形 (`rect`)、正圆 (`circle`)、椭圆 (`ellipse`)、圆弧 (`arc`，`0°` 在 12 点钟正上方顺时针递增)
-  - 数值类：浮点数 (`float`，按 `int32(round(val * 1000))` 编码)、整型数 (`int`)
+  - 图形类：直线 (`line`)、矩形 (`rect`)、正圆 (`circle`)、椭圆 (`ellipse`)、圆弧 (`arc`，`0°` 在 12 点钟正上方顺时针递增，对应 `rmArcToCanvasRadians`)
+  - 数值类：浮点数 (`float`，按半值向正无穷取整 `scaleFloatToInt32` 与 Rust 严格逐字节对齐)、整型数 (`int`)
   - 字符类：字符 (`text`，UTF-8 编码后严格 ≤ 30 字节)
 - **9 种只读协议色（`0..8`）**：
-  - `0 = 红蓝主色 (main：红 #FF3B30 / 蓝 #00A8FF)`、`1 = 黄 (#FFD60A)`、`2 = 绿 (#00E676)`、`3 = 橙 (#FF8C00)`、`4 = 紫红 (#C040FF)`、`5 = 粉 (#FF69B4)`、`6 = 青 (#00E5FF)`、`7 = 黑 (#000000)`、`8 = 白 (#FFFFFF)`。
+  - `0 = 红蓝主色 (main：红 #FF3B30 / 蓝 #00A8FF)`、`1 = 黄 (#FFD60A)`、`2 = 绿 (#00E676)`、`3 = 橙 (#FF8C00)`、`4 = 紫红 (#C040FF)`、`5 = 粉 (#FF69B4)`、`6 = 青 (#00E5FF)`、`7 = 黑 (#000000)`、`8 = 白 (#FFFFFF)`，由 `rmProtocolColors` 与 `getProtocolColorHex` 唯一提供。
 
 ## 3. 短名、分包与链路带宽限额
 
-- **短名唯一性**：`figure_name[3]` 限 1–3 字节 ASCII 且在同一画面（Frame）内唯一；复制、粘贴与再制操作自动生成不冲突短名。
-- **分包规则**：每个 `text` 独占 1 帧 `0x0110`（60 B）；其余 7 类图形按分组以 `7 / 5 / 2 / 1` 拆包（对应 `0x0104` 120B / `0x0103` 90B / `0x0102` 45B / `0x0101` 30B）。
-- **2027 角色与链路限额**：`0x0301` 上行上限 **30 Hz**；每 1000 ms 基准额度 **3720 B**（重装 `#1`、步兵 `#3/#4/#5`、空中 `#6`）或 **5120 B**（哨兵 `#7`）；`2/102` 为保留位。
+- **短名唯一性**：`figure_name[3]` 在编辑器内由 `allocateFigureName` 分配 1–3 字节可见 ASCII 短名并在同一画面（Frame）内去重；读取历史工程时兼容 Rust 接受的 3 字节 UTF-8 短名查重，并以 `FIGURE_NAME_NOT_VISIBLE_ASCII` 告警提示编辑者。
+- **分包规则**：每个 `text` 独占 1 帧 `0x0110`（60 B）；其余 7 类图形按分组以 `7 / 5 / 2 / 1` 拆包（对应 `0x0104` 120B / `0x0103` 90B / `0x0102` 45B / `0x0101` 30B），由 `calculatePacketBudget` 与 `encodeFramePackets` 共同实现。
+- **2027 角色与链路限额**：`0x0301` 上行上限 **30 Hz**；每 1000 ms 基准额度 **3720 B**（重装 `#1`、步兵 `#3/#4/#5`、空中 `#6`）或 **5120 B**（哨兵 `#7`，无选手端 `clientId == null`）；`2/102` 为保留位（见 `RobotRole2027` 与 `deriveRobotAndClientIds`）。
 
-约束技能：[protocol-canvas-rules](../.agents/skills/protocol-canvas-rules/SKILL.md) · [返回总纲](README.md)
+## 4. 纯 Dart 与 Rust 双端一致性验证
+
+- **共享黄金向量**：`packages/mokairos_protocol/test/protocol_vectors_test.dart` 直接消费 `rust/crates/mokairos-codegen/tests/fixtures/protocol-vectors.json`，逐字节校验 21 组 CRC8/CRC16、图元位域、分组包与整帧向量。
+- **真实 FFI 对齐**：`packages/mokairos_bridge/test/protocol_rust_parity_test.dart` 通过宿主 Rust 动态库核验 4 套通用遥测模板预检、故障文档权威错误明细、`CodegenProfile` 确定性 TOML 往返、3 套 Rust 预设反序列化以及 `.mkui` 内存归档深值往返。
+
+约束技能：[protocol-canvas-rules](../.agents/skills/protocol-canvas-rules/SKILL.md) · [纯 Dart 协议包说明](../packages/mokairos_protocol/doc/README.md) · [返回总纲](README.md)
