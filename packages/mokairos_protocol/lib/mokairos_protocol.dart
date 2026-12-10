@@ -1,5 +1,5 @@
-/// 裁判系统 UI 画布的逻辑宽度，单位为像素。
-const int rmCanvasWidth = 1920;
+/// 通用遥测画布的纯 Dart 协议、交换格式与代码生成配置。
+library;
 
-/// 裁判系统 UI 画布的逻辑高度，单位为像素。
-const int rmCanvasHeight = 1080;
+export 'src/protocol/constants.dart';
+export 'src/protocol/models.dart';
