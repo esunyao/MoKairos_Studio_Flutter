@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:window_manager/window_manager.dart';
 
+const _uiGallery = bool.fromEnvironment('MOKAIROS_UI_GALLERY');
 const _smoke = bool.fromEnvironment('MOKAIROS_DEPS_SMOKE');
 
 /// 探针启动时初始化桌面窗口插件；默认启动页无需访问原生窗口。
@@ -86,12 +87,17 @@ void probeDesktopWindow(String? Function() readTitle) {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, this.engineReport});
+  const MyApp({super.key, this.engineReport, this.uiGallery = _uiGallery});
+
+  final bool uiGallery;
 
   final String? engineReport;
 
   @override
   Widget build(BuildContext context) {
+    if (uiGallery && !_smoke && engineReport == null) {
+      return const MkDesignSystemGallery();
+    }
     return MaterialApp(
       title: 'MoKairos Studio',
       theme: ThemeData(

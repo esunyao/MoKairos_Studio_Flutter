@@ -12,4 +12,5 @@ export 'src/controls/mk_controls.dart';
 export 'src/protocol/mk_protocol_controls.dart';
 export 'src/wrappers/mk_code_editor.dart';
 export 'src/wrappers/mk_node_flow_canvas.dart';
+export 'src/gallery/mk_design_system_gallery.dart';
 export 'src/wrappers/mk_icons.dart';
