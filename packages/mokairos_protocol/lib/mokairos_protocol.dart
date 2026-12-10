@@ -5,3 +5,6 @@ export 'src/protocol/constants.dart';
 export 'src/protocol/models.dart';
 export 'src/protocol/geometry.dart';
 export 'src/protocol/naming.dart';
+export 'src/protocol/crc_and_frame.dart';
+export 'src/protocol/packet_budget.dart';
+export 'src/protocol/preflight.dart';
