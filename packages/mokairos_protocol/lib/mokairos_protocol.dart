@@ -10,3 +10,4 @@ export 'src/protocol/packet_budget.dart';
 export 'src/protocol/preflight.dart';
 export 'src/adapters/rmui_adapter.dart';
 export 'src/versioning/diff_engine.dart';
+export 'src/templates/starter_templates.dart';
