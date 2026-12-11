@@ -4,6 +4,8 @@
 /// 编辑器阵营为 TeamSide。代码包接口为 loadFromArchive、toBundle、markSaved。
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mokairos_protocol/mokairos_protocol.dart';
@@ -322,5 +324,67 @@ class DocumentNotifier extends Notifier<DocumentState> {
         graphics: [for (final g in _frame.graphics) byId[g.id] ?? g],
       ),
     );
+  }
+
+  /// 按联合包围盒整体居中，保留选中图元之间的相对位置。
+  void alignGraphicsToCanvasCenter(Iterable<String> graphicIds) {
+    final ids = graphicIds.toSet();
+    final boxes = _frame.graphics
+        .where((g) => ids.contains(g.id))
+        .map(getGraphicRmBoundingBox)
+        .toList();
+    if (boxes.isEmpty) return;
+    final left = boxes.map((box) => box.minX).reduce(math.min);
+    final right = boxes.map((box) => box.maxX).reduce(math.max);
+    final bottom = boxes.map((box) => box.minY).reduce(math.min);
+    final top = boxes.map((box) => box.maxY).reduce(math.max);
+    final dx = rmCanvasWidth ~/ 2 - ((left + right) / 2).round();
+    final dy = rmCanvasHeight ~/ 2 - ((bottom + top) / 2).round();
+    if (dx == 0 && dy == 0) return;
+    _replaceFrame(
+      _frame.copyWith(
+        graphics: [
+          for (final g in _frame.graphics)
+            ids.contains(g.id) ? translateGraphicRm(g, dx, dy) : g,
+        ],
+      ),
+    );
+  }
+
+  /// 剪贴板保存图元快照；原件删除或切换画面后仍可整批粘贴。
+  List<MkuiGraphic> pasteGraphics(List<MkuiGraphic> items) {
+    if (items.isEmpty) return const [];
+    final frame = _frame;
+    final groups = frame.groups.isEmpty ? [_newGroup('Default')] : frame.groups;
+    final groupIds = groups.map((group) => group.id).toSet();
+    final names = frame.graphics.map((g) => g.figureName).toSet();
+    final ids = {
+      for (final f in _doc.frames)
+        for (final g in f.graphics) g.id,
+      for (final item in items) item.id,
+    };
+    final copies = <MkuiGraphic>[];
+    for (final item in items) {
+      var id = createStableId('g');
+      while (!ids.add(id)) {
+        id = createStableId('g');
+      }
+      final name = allocateFigureName(names);
+      names.add(name);
+      copies.add(
+        translateGraphicRm(item, 24, -24).copyWith(
+          id: id,
+          figureName: name,
+          groupId: groupIds.contains(item.groupId)
+              ? item.groupId
+              : groups.first.id,
+          displayName: '${item.displayName}_副本',
+        ),
+      );
+    }
+    _replaceFrame(
+      frame.copyWith(groups: groups, graphics: [...frame.graphics, ...copies]),
+    );
+    return copies;
   }
 }

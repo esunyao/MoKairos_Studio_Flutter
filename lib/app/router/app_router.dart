@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/state/project_provider.dart';
 import '../../core/state/shell_ui_provider.dart';
 import '../../core/unsaved_guard/unsaved_guard.dart';
+import '../../features/editor/editor_workspace.dart';
 import '../../features/launchpad/launchpad_view.dart';
+import '../../features/simulator/simulator_view.dart';
 import '../shell/app_shell.dart';
 import '../shell/shortcuts_help_dialog.dart';
 import '../window/desktop_window_controller.dart';
@@ -48,14 +50,8 @@ GoRouter createAppRouter(
               onShowShortcuts: () => ShortcutsHelpDialog.show(context),
             ),
           ),
-          GoRoute(
-            path: '/editor',
-            builder: (_, _) => const EditorPlaceholderView(),
-          ),
-          GoRoute(
-            path: '/simulator',
-            builder: (_, _) => const SimulatorPlaceholderView(),
-          ),
+          GoRoute(path: '/editor', builder: (_, _) => const EditorWorkspace()),
+          GoRoute(path: '/simulator', builder: (_, _) => const SimulatorView()),
           GoRoute(
             path: '/codegen',
             builder: (_, _) => const CodegenPlaceholderView(),

@@ -35,6 +35,7 @@ class EditorUiState {
     this.showGrid = true,
     this.showBackground = true,
     this.backgroundOpacity = 0.9,
+    this.customBackgroundBytes,
     this.scale = 0.55,
     this.offsetX = 60,
     this.offsetY = 40,
@@ -51,6 +52,7 @@ class EditorUiState {
   final bool showGrid;
   final bool showBackground;
   final double backgroundOpacity;
+  final Uint8List? customBackgroundBytes;
   final double scale;
   final double offsetX;
   final double offsetY;
@@ -66,6 +68,8 @@ class EditorUiState {
     bool? showGrid,
     bool? showBackground,
     double? backgroundOpacity,
+    Uint8List? customBackgroundBytes,
+    bool clearCustomBackground = false,
     double? scale,
     double? offsetX,
     double? offsetY,
@@ -83,6 +87,9 @@ class EditorUiState {
     showGrid: showGrid ?? this.showGrid,
     showBackground: showBackground ?? this.showBackground,
     backgroundOpacity: backgroundOpacity ?? this.backgroundOpacity,
+    customBackgroundBytes: clearCustomBackground
+        ? null
+        : customBackgroundBytes ?? this.customBackgroundBytes,
     scale: scale ?? this.scale,
     offsetX: offsetX ?? this.offsetX,
     offsetY: offsetY ?? this.offsetY,
@@ -111,6 +118,28 @@ class EditorUiNotifier extends Notifier<EditorUiState> {
   void clearSelection() => setSelectedIds([]);
   void setClipboard(List<MkuiGraphic> items) =>
       state = state.copyWith(clipboard: items);
+
+  void setVisibleLayers(Set<int> layers) {
+    for (final layer in layers) {
+      RangeError.checkValueInInterval(layer, 0, 9, 'layer');
+    }
+    state = state.copyWith(
+      visibleLayers: layers,
+      isolatedLayer: layers.length == 1 ? layers.single : null,
+      clearIsolatedLayer: layers.length != 1,
+    );
+  }
+
+  /// 导入时保留一份只读快照，平移、缩放等后续更新复用同一缓冲区。
+  void setCustomBackgroundBytes(Uint8List? bytes) {
+    state = state.copyWith(
+      customBackgroundBytes: bytes == null
+          ? null
+          : Uint8List.fromList(bytes).asUnmodifiableView(),
+      clearCustomBackground: bytes == null,
+    );
+  }
+
   void toggleLayerVisible(int layer) {
     RangeError.checkValueInInterval(layer, 0, 9, 'layer');
     final visible = {...state.visibleLayers};

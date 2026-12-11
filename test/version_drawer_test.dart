@@ -164,6 +164,8 @@ class _Files extends Fake implements MkFileGateway {
   String? downloadedName;
   Uint8List? downloadedBytes;
   @override
+  Future<Uint8List?> pickImageBytes() async => null;
+  @override
   Future<String?> pickSaveMkuiPath(String suggestedName) async => destination;
   @override
   Future<void> downloadBytes({

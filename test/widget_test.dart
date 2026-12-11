@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mokairos/app/app.dart';
+import 'package:mokairos/core/state/document_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mokairos/features/launchpad/launchpad_view.dart';
 import 'package:mokairos/main.dart';
@@ -69,18 +71,25 @@ void main() {
     await tester.tap(create);
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('版本历史'), findsOneWidget);
-    await tester.tap(find.text('快速添加示例图元'));
+    final lineTool = find.byKey(const ValueKey('tool-line'));
+    final state = ProviderScope.containerOf(tester.element(lineTool));
+    int graphicCount() =>
+        state.read(documentProvider).activeFrame!.graphics.length;
+    final before = graphicCount();
+    await tester.tap(lineTool);
+    await tester.pump(const Duration(milliseconds: 70));
+    await tester.tap(lineTool);
     await tester.pumpAndSettle();
-    expect(find.text('1 个图元'), findsOneWidget);
+    expect(graphicCount(), before + 1);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
     await tester.pumpAndSettle();
-    expect(find.text('0 个图元'), findsOneWidget);
+    expect(graphicCount(), before);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
     await tester.pumpAndSettle();
-    expect(find.text('1 个图元'), findsOneWidget);
+    expect(graphicCount(), before + 1);
   });
 }

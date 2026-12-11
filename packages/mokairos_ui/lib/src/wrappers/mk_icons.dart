@@ -82,4 +82,23 @@ abstract final class MkIcons {
   static const IconData cmake = LucideIcons.blocks;
   static const IconData sparkles = LucideIcons.sparkles;
   static const IconData archive = LucideIcons.archive;
+
+  // M5 编辑器、视口与模拟器
+  static const IconData crosshair = LucideIcons.crosshair;
+  static const IconData grid = LucideIcons.grid2X2;
+  static const IconData image = LucideIcons.image;
+  static const IconData folderPlus = LucideIcons.folderPlus;
+  static const IconData paste = LucideIcons.clipboardPaste;
+  static const IconData distributeH =
+      LucideIcons.alignHorizontalDistributeCenter;
+  static const IconData distributeV = LucideIcons.alignVerticalDistributeCenter;
+  static const IconData terminal = LucideIcons.terminal;
+  static const IconData send = LucideIcons.send;
+  static const IconData stop = LucideIcons.square;
+  static const IconData cable = LucideIcons.cable;
+  static const IconData locate = LucideIcons.locate;
+  static const IconData arrowUp = LucideIcons.arrowUp;
+  static const IconData arrowDown = LucideIcons.arrowDown;
+  static const IconData arrowUpToLine = LucideIcons.arrowUpToLine;
+  static const IconData arrowDownToLine = LucideIcons.arrowDownToLine;
 }

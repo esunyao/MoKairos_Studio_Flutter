@@ -26,6 +26,9 @@ class _Files extends Fake implements MkFileGateway {
   bool fail = false;
 
   @override
+  Future<Uint8List?> pickImageBytes() async => null;
+
+  @override
   Future<PickedMkui?> pickOpenMkui() async {
     pickCount++;
     return openPicker?.future;

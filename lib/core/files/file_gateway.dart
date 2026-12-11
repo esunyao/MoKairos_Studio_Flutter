@@ -41,6 +41,7 @@ final class PickedRmui {
 
 /// 文件选择器取消时返回 null，文本保存取消时返回 false。
 abstract interface class MkFileGateway {
+  Future<Uint8List?> pickImageBytes();
   Future<Uint8List> readArchiveBytes(String filePath);
   Future<void> writeArchiveBytesAtomically(String filePath, Uint8List bytes);
   Future<PickedMkui?> pickOpenMkui();
@@ -71,6 +72,17 @@ final class FileSelectorGateway implements MkFileGateway {
 
   static const _mkui = XTypeGroup(label: 'MoKairos 工程', extensions: ['mkui']);
   static const _rmui = XTypeGroup(label: '兼容工程', extensions: ['rmui', 'json']);
+
+  /// 所有平台都从被选文件读取内容，参考图不需要本地路径。
+  @override
+  Future<Uint8List?> pickImageBytes() async {
+    const images = XTypeGroup(
+      label: '参考底图',
+      extensions: ['png', 'jpg', 'jpeg', 'webp'],
+    );
+    final file = await openFile(acceptedTypeGroups: [images]);
+    return file?.readAsBytes();
+  }
 
   @override
   Future<PickedMkui?> pickOpenMkui() async {
