@@ -20,8 +20,8 @@
 
 | 平台 | 运行形态 | Rust 引擎接入 | 当前状态 |
 | :--- | :--- | :--- | :--- |
-| **Windows** | 原生桌面应用 | FRB v2 原生 FFI (`mokairos_frb.dll`) | ✅ M1 引擎实调 · M3 Impeller GLSL 玻璃与交互实测通过 |
-| **Web** | 浏览器工作站（默认 JS 产物） | FRB v2 单线程 WebAssembly (`web/pkg/`) | ✅ M1 WASM 实调 · M3 CanvasKit GLSL 折射/色散实测通过（无需 COOP/COEP；不启用 Dart `--wasm`） |
+| **Windows** | 原生桌面应用 | FRB v2 原生 FFI (`mokairos_frb.dll`) | ✅ M1 引擎 · M3 Impeller GLSL 玻璃 · M4 外壳/关闭守卫/快照实机验收通过 |
+| **Web** | 浏览器工作站（默认 JS 产物） | FRB v2 单线程 WebAssembly (`web/pkg/`) | ✅ M1 WASM · M3 CanvasKit 折射/色散 · M4 WASM `.mkui`/快照/守卫实测通过（无需 COOP/COEP；不启用 Dart `--wasm`） |
 | **Linux** | 原生桌面应用 | FRB v2 原生 FFI (`libmokairos_frb.so`) | ⚙️ CMake 打包配置就位（待宿主环境验收） |
 | **macOS** | 原生桌面应用 | FRB v2 原生 FFI (`libmokairos_frb.dylib`) | ⚙️ Xcode 脚本配置就位（待宿主环境验收） |
 
@@ -37,8 +37,8 @@
 | **M1** | Rust 核心引擎迁移（`mokairos-codegen` / `mokairos-core` / `mokairos-frb`）与桌面 FFI / Web WASM 打通 | ✅ 已完成 |
 | **M2** | 纯 Dart 2027 协议与代码生成领域引擎（`packages/mokairos_protocol`）及双端对齐 | ✅ 已完成 |
 | **M3** | 视觉设计系统（`packages/mokairos_ui`：自研 GLSL 液态玻璃、SurfaceLevel 与弹簧菜单） | ✅ 已完成 |
-| **M4** | 应用外壳、Riverpod 状态管理、工程大厅（Launchpad）与 `.mkui` 版本抽屉 | 🚧 进行中 |
-| **M5** | 1920×1080 协议画布编辑器与 HUD 本地模拟器 | ⏳ 规划中 |
+| **M4** | 应用外壳、Riverpod 状态管理、工程大厅（Launchpad）与 `.mkui` 版本抽屉 | ✅ 已完成 |
+| **M5** | 1920×1080 协议画布编辑器与 HUD 本地模拟器 | 🚧 进行中 |
 | **M6** | 代码生成与 CMake 工作台（Wizard / Flow / Code / Export）与终审发布 | ⏳ 规划中 |
 
 ---
@@ -69,9 +69,10 @@ Push-Location packages/mokairos_bridge; dart test; Pop-Location
 Push-Location packages/mokairos_ui; flutter test; Pop-Location
 flutter test --no-pub test
 
-# 4. 构建与运行（DEPS_SMOKE 启动引擎探针；UI_GALLERY 启动 M3 设计系统展示页）
+# 4. 构建与运行（默认入口启动正式 MoKairosApp；DEPS_SMOKE 与 UI_GALLERY 为诊断探针）
 flutter build windows --debug
 flutter build web
+flutter run -d windows
 flutter run -d windows --dart-define=MOKAIROS_DEPS_SMOKE=true
 flutter run -d chrome --dart-define=MOKAIROS_DEPS_SMOKE=true
 flutter run -d windows --dart-define=MOKAIROS_UI_GALLERY=true

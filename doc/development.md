@@ -22,13 +22,14 @@ flutter_rust_bridge_codegen generate    # 仅在修改 rust/crates/mokairos-frb/
 Push-Location packages/mokairos_protocol; dart test; Pop-Location
 Push-Location packages/mokairos_bridge; dart test; Pop-Location
 Push-Location packages/mokairos_ui; flutter test; Pop-Location
-flutter test --no-pub test              # 首次冷缓存会编译 window_manager 的 cnativeapi 原生资产，后续运行秒级完成
+flutter test --no-pub test              # 覆盖应用分层守卫、七大状态切片、未保存守卫、大厅/版本抽屉与真实 Windows DLL 工程快照往返（首次冷缓存会编译 cnativeapi）
 
 # 4. 四端实机构建（Web 需先执行 tool/build_rust.* 生成 web/pkg/；采用标准 JS 产物并加载 Rust WASM）
 flutter build windows --debug
 flutter build web
 
-# 5. 探针与展示页启动开关（DEPS_SMOKE 验证 Rust 引擎；UI_GALLERY 验证 M3 设计系统）
+# 5. 默认正式应用与探针启动开关（默认进入 MoKairosApp；DEPS_SMOKE 验证 Rust 引擎；UI_GALLERY 验证 M3 设计系统）
+flutter run -d windows
 flutter run -d windows --dart-define=MOKAIROS_DEPS_SMOKE=true
 flutter run -d chrome --dart-define=MOKAIROS_DEPS_SMOKE=true
 flutter run -d windows --dart-define=MOKAIROS_UI_GALLERY=true
@@ -47,7 +48,8 @@ flutter run -d chrome --dart-define=MOKAIROS_UI_GALLERY=true
 | **表面层级** | `packages/mokairos_ui` (`SurfaceLevel` / `SurfaceScope` / `MkSurfaceCard`) | 禁止在调用处硬编码背景 HEX；自动读取 `context.raisedSurfaceLevel` |
 | **弹簧玻璃菜单** | `packages/mokairos_ui` (`MkPopupRoute` / `MkPopupButton` / `MkContextMenuRegion` / `MkWebContextMenuGuard`) | 替代系统默认弹出与右键菜单，自动防溢出、二级子菜单展开与 Web 右键边界管理 |
 | **全局 Toast 通知** | `packages/mokairos_ui` (`MkToastHost` / `MkToast`) | 统一成功/信息/警告/错误反馈，带悬停暂停与倒计时条 |
-| **未保存离开守卫** | `lib/core/unsaved_guard/` + `showMkUnsavedChangesDialog` | 返回大厅、新建/打开替换工程、桌面关闭窗口与 Web `beforeunload` 统一拦截 |
+| **未保存离开守卫** | `lib/core/unsaved_guard/` + `showMkUnsavedChangesDialog` | 返回大厅（含浏览器后退 `GoRouter.onEnter`）、新建/打开替换工程、桌面关闭窗口与 Web `beforeunload` 统一拦截 |
+| **工程协调与跨端门面** | `lib/core/{files,storage,services,state}/` | 统一提供 7 大 Riverpod 3 状态切片、文件选择/下载、偏好持久化与 Rust 引擎网关，隔离桌面路径与 Web 字节流 |
 | **协议专用控件** | `packages/mokairos_ui` (`MkProtocolColorPicker` / `MkLayerChipBar` / `MkTeamToggle`) | 严格锁死 9 色常量与 L0–L9 图层过滤 |
 | **跨四端后端门面** | `packages/mokairos_bridge` | 统一屏蔽桌面文件路径与 Web 字节流差异 |
 

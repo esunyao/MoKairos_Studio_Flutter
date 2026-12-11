@@ -10,8 +10,8 @@ MoKairos Studio 是面向 RoboMaster UI 设计者与整车固件维护者的跨�
 | **Rust 核心与 FRB v2（FFI + WASM）** | M1 | ✅ 已完成 | 迁移并扩展 `mokairos-codegen`、`mokairos-core` 与 `mokairos-frb`（29 个 FRB 接口，Windows FFI 与 Chrome 单线程 WASM 实测通过：`877cb01`–`ef4a673`） |
 | **纯 Dart 2027 协议领域引擎** | M2 | ✅ 已完成 | 8 类图元、9 色隔离、RM 坐标系与几何对齐、7/5/2/1 分包、CRC8/16（21/21 黄金向量逐字节对齐）、`.rmui`、版本 Diff、4 套通用遥测模板、Codegen 配置/DAG/TOML 与真实 DLL 跨引擎对齐（`890a634`–`ef60fdc`） |
 | **视觉设计系统与自研液态玻璃** | M3 | ✅ 已完成 | 双主题、`SurfaceLevel`、自研 `liquid_glass.frag` 三档折射/色散、弹簧玻璃菜单、Toast/弹窗、工程/协议控件与薄封装（Win Impeller & Chrome CanvasKit 实机通过：`fd960ae`–`c0f618c`） |
-| **外壳、状态、工程大厅与版本抽屉** | M4 | 🚧 进行中 | 44px 融合顶栏、Riverpod 7 切片、Launchpad、未保存守卫与 `.mkui` 快照版本控制 |
-| **1920×1080 协议编辑器与 HUD 模拟器** | M5 | ⏳ 规划中 | `CustomPainter` 协议画布、多选对齐、右键菜单、快捷键与 `0x0301` 遥测模拟 |
+| **外壳、状态、工程大厅与版本抽屉** | M4 | ✅ 已完成 | `MoKairosApp` 默认启动、44 dp 融合顶栏与桌面窗口关闭守卫、Riverpod 3 七大状态切片、Launchpad（4 套通用遥测模板、最近工程身份核验与偏好设置）及 `.mkui` 版本抽屉（Win FFI 与 Chrome WASM 实机验收通过：`74dcf63`–`d1ac273`） |
+| **1920×1080 协议编辑器与 HUD 模拟器** | M5 | 🚧 进行中 | 共享协议画布渲染器（`lib/core/canvas/`）、8 类图元编辑与多选对齐、右键菜单、快捷键与 `0x0301` 遥测模拟 |
 | **通用代码生成与 CMake 工作台** | M6 | ⏳ 规划中 | Wizard 预设、DAG 节点图、代码/基底双向同步与 `.mkui`/`MoKairosUI.cmake` 导出 |
 
 ## 专题文档（总 → 分）
